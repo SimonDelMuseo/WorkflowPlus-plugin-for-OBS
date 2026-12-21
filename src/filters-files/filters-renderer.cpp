@@ -47,18 +47,6 @@ void FiltersRenderer::setModel(FiltersModel *m)
                 model, &FiltersModel::resetFilter,
                 Qt::UniqueConnection);
 
-        connect(this, &FiltersRenderer::copyRequested,
-                model, [this](int index) {
-                    model->copyFilter(index);
-                },
-                Qt::UniqueConnection);
-
-        connect(this, &FiltersRenderer::pasteRequested,
-                model, [this](int index) {
-                    model->pasteFilter(index);
-                },
-                Qt::UniqueConnection);
-
         connect(model, &FiltersModel::filterVisibilityChanged,
                 this, &FiltersRenderer::onFilterVisibilityChanged,
                 Qt::UniqueConnection);

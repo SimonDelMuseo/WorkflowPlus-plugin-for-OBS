@@ -27,8 +27,8 @@ Sign::Sign(EditorModel *model, QWidget *parent)
     label->setFixedHeight(kSignHeight);
     label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     label->setText(QStringLiteral(
-        "<a href=\"https://github.com/SimonDelMuseo/Editor-for-OBS/releases\">"
-        "Editor</a> (" E33_VERSION ") by "
+        "<a href=\"https://github.com/SimonDelMuseo/WorkflowPlus-plugin-for-OBS/releases\">"
+        "Workflow+</a> (" VERSION ") by "
         "<a href=\"https://simondelmuseo.github.io/estudio33/\">SimónDelMuseo</a>"));
     lay->addWidget(label);
 

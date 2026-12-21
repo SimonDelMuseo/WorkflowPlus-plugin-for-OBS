@@ -1,7 +1,7 @@
 #pragma once
 #include <QWidget>
 
-#define E33_VERSION "2.0.0"
+#define VERSION "2.0.0"
 
 class QLabel;
 class QPropertyAnimation;

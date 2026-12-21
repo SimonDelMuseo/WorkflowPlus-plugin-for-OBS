@@ -52,6 +52,8 @@ private:
 
     obs_source_t *currentOwner = nullptr;
 
+    void refreshOwnerIcon();
+
     void commitRename();
 
     void onFilterVisibilityChanged(obs_source_t *filter, bool enabled);

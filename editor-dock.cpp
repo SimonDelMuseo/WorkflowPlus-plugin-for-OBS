@@ -10,6 +10,7 @@
 #include "src/widgets/header.hpp"
 #include "src/widgets/information.hpp"
 #include "src/widgets/filters-header.hpp"
+#include "src/widgets/control-media.hpp"
 
 #include "src/filters/filters-tab.hpp"
 #include "src/scene-filters/scene-filters-tab.hpp"
@@ -114,6 +115,44 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
     header->updatePanelButtonStyles(0);
 
     layout->addWidget(topBar);
+
+    auto *mediaBarLine = new LineBar(true, this);
+    mediaBar = mediaBarLine;
+    mediaBar->setObjectName("mediaSubHeaderBar");
+    mediaBar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+
+    auto *mediaLayout = new QHBoxLayout(mediaBar);
+    mediaLayout->setContentsMargins(2, 2, 2, 4);
+    mediaLayout->setSpacing(2);
+
+    auto *mediaSizer = new QWidget(mediaBar);
+    mediaSizer->setFixedSize(8, 30);
+    mediaLayout->addWidget(mediaSizer);
+
+    auto *mediaBox = new QWidget(mediaBar);
+    mediaBox->setObjectName("mediaSubHeaderBox");
+    auto *mediaBoxLayout = new QHBoxLayout(mediaBox);
+    mediaBoxLayout->setContentsMargins(0, 0, 0, 0);
+    mediaBoxLayout->setSpacing(0);
+
+    mediaControl = new ControlMedia(mediaBox);
+    mediaBoxLayout->addWidget(mediaControl);
+
+    mediaBarLine->setBottomAnchor(mediaBox, 2, 4);
+
+    mediaBar->setMaximumHeight(0);
+    mediaBar->hide();
+    mediaBarAnim = new QPropertyAnimation(mediaBar, "maximumHeight", this);
+    mediaBarAnim->setDuration(250);
+    mediaBarAnim->setEasingCurve(QEasingCurve::OutSine);
+    connect(mediaBarAnim, &QPropertyAnimation::finished, this, [this]() {
+        if (!mediaBarShown) {
+            mediaBar->hide();
+            mediaControl->SetSource(nullptr);
+        }
+    });
+
+    layout->addWidget(mediaBar);
 
     auto *filtersBarLine = new LineBar(true, this);
     filtersBar = filtersBarLine;
@@ -480,6 +519,9 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
 
         connect(model, &EditorModel::modelUpdated,
                 this, &EditorDock::refreshFiltersHeaderStates);
+
+        connect(model, &EditorModel::modelUpdated,
+                this, &EditorDock::refreshMediaBar);
     }
 
     auto *footerTimer = new QTimer(this);
@@ -492,6 +534,7 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
 
     refreshFiltersHeaderStates();
 
+    refreshMediaBar();
 }
 
 void EditorDock::applyDefaultCategoryForSource()
@@ -573,28 +616,6 @@ void EditorDock::refreshFiltersHeaderStates()
                                     canPaste, effectsOn, audioOn);
 }
 
-void EditorDock::resizeEvent(QResizeEvent *event)
-{
-    QFrame::resizeEvent(event);
-
-    blog(LOG_INFO, "[E33][dock-ancho] dockW=%d dockMinW=%d dockMinHintW=%d",
-         width(), minimumWidth(), minimumSizeHint().width());
-
-    for (QObject *o : children()) {
-        auto *w = qobject_cast<QWidget *>(o);
-        if (!w || !w->isVisible())
-            continue;
-        const QString name = w->objectName().isEmpty()
-            ? QString::fromLatin1(w->metaObject()->className())
-            : w->objectName();
-        blog(LOG_INFO, "  [E33][dock-ancho]   hijo=%s minHint=%d hint=%d w=%d",
-             qPrintable(name),
-             w->minimumSizeHint().width(),
-             w->sizeHint().width(),
-             w->width());
-    }
-}
-
 void EditorDock::setFiltersBarVisible(bool show)
 {
     if (!filtersBar || !filtersBarAnim || show == filtersBarShown)
@@ -610,6 +631,39 @@ void EditorDock::setFiltersBarVisible(bool show)
     if (show)
         filtersBar->show();
     filtersBarAnim->start();
+}
+
+void EditorDock::setMediaBarVisible(bool show)
+{
+    if (!mediaBar || !mediaBarAnim || show == mediaBarShown)
+        return;
+
+    mediaBarShown = show;
+    mediaBarAnim->stop();
+
+    mediaBarAnim->setStartValue(mediaBar->maximumHeight());
+    mediaBarAnim->setEndValue(
+        show ? mediaBar->sizeHint().height() : 0);
+
+    if (show)
+        mediaBar->show();
+    mediaBarAnim->start();
+}
+
+void EditorDock::refreshMediaBar()
+{
+    if (!model || !mediaControl)
+        return;
+
+    obs_source_t *src = model->selectedSource();
+    const bool show = ControlMedia::IsControllableMedia(src);
+
+    if (show) {
+        mediaControl->SetSource(src);
+        setMediaBarVisible(true);
+    } else {
+        setMediaBarVisible(false);
+    }
 }
 
 void EditorDock::onTabChanged(int index)
@@ -668,10 +722,10 @@ void EditorDock::registerPopout(QWidget *w)
 void EditorDock::registerHotkeys()
 {
     static const char *const ids[8] = {
-        "e33.panel.source", "e33.panel.properties",
-        "e33.panel.transform", "e33.panel.filters",
-        "e33.panel.scene-filters", "e33.panel.preview",
-        "e33.panel.notes-scene", "e33.panel.notes-source"
+        "panel.source", "panel.properties",
+        "panel.transform", "panel.filters",
+        "panel.scene-filters", "panel.preview",
+        "panel.notes-scene", "panel.notes-source"
     };
     static const char *const descKeys[8] = {
         "HotkeyPanelSource", "HotkeyPanelProperties",

@@ -1,5 +1,5 @@
-#ifndef E33_EDITOR_MODEL_HPP
-#define E33_EDITOR_MODEL_HPP
+#ifndef WORKFLOW_PLUS_MODEL_HPP
+#define WORKFLOW_PLUS_MODEL_HPP
 
 #include <QObject>
 #include <QString>

@@ -6,7 +6,7 @@ Access to the panels is done through the header buttons, highlighted with a gree
 
 ---
 
-## 🟢 SOURCE PANEL
+## GENERAL SOURCE PANEL
 Depending on the selected source, the panel automatically shows or hides the available actions.
 
 ### Common actions for all sources
@@ -38,8 +38,8 @@ Depending on the selected source, the panel automatically shows or hides the ava
 
 ---
 
-## 🟢 PROPERTIES PANEL
-The properties panel shows exactly the same options offered by OBS, but integrated inside the dock to avoid opening floating windows.  
+## PROPERTIES PANEL
+The properties panel shows exactly the same options offered by OBS in the context menu source, but integrated inside the dock to avoid opening floating windows.  
 Properties update automatically when switching sources, with no need to close or reopen anything.
 
 This panel respects the original OBS design, including:
@@ -56,11 +56,10 @@ This panel respects the original OBS design, including:
 
 ![Properties 1](images-readme/properties1.png)
 ![Properties 2](images-readme/properties2.png)
-![Properties 3](images-readme/properties3.png)
 
 ---
 
-## 🟢 TRANSFORMATION PANEL
+## TRANSFORMATION PANEL
 The transformation panel allows you to modify the position, scale, rotation, alignment, and cropping of the selected source, all from the dock and without opening the native OBS menu or panel.
 
 The goal is to offer fast, centralized control of the most commonly used adjustments during scene editing.
@@ -92,7 +91,7 @@ The goal is to offer fast, centralized control of the most commonly used adjustm
 
 ---
 
-## 🟢 FILTER PANELS
+## FILTER PANELS
 The dock includes two independent panels: **Source Filters** and **Scene Filters**.  
 Both work just like OBS’s native filters, but integrated inside the dock with important improvements for fast editing.
 
@@ -130,9 +129,18 @@ When a filter is expanded, its properties appear directly below it, pushing the 
 
 ---
 
-## 🎨 CUSTOM ICONS
+## NOTES PANELS
+We have implemented a notes system for sources and scenes, allowing you to record relevant points. You can access them via the buttons in the navigation header.
+
+![Notes 1](images-readme/notes.png)
+
+---
+
+## CUSTOM ICONS
 I designed and added icons for:
-- Transformation panel  
+- Transformation panel
+- Notes panels
+- Preview on/off
 - Copy  
 - Paste  
 - Reset  
@@ -143,16 +151,7 @@ I designed and added icons for:
 - Rotate 180º
 - Popout  
 
-## ⚠️ WARNING ⚠️
-*The new icons change color only when OBS is restarted.*
-
 ---
 
 ## 📜 PERSONAL NOTE
 This plugin is and will always be FREE. It’s my way of thanking the community for all the contributions from which I’ve learned so much in my projects.
-
-
-
-**¡¡ARRIBA ESPAÑA Y LA HISPANIDAD!!**
-
-**¡¡VIVA CRISTO REY!!**

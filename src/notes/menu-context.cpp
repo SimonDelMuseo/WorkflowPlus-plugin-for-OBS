@@ -1,14 +1,20 @@
 #include "menu-context.hpp"
 #include "edit-note-bar.hpp"
 
-#include <obs-module.h>
-
 #include <QTextEdit>
+#include <QWidgetAction>
 
 MenuContext::MenuContext(NoteEditActions *acts, QWidget *parent)
-    : QMenu(parent)
+    : FontMenu(parent)
 {
     const NoteActions &a = acts->actions();
+
+    if (!acts->editor()->isReadOnly()) {
+        auto *stripAct = new QWidgetAction(this);
+        stripAct->setDefaultWidget(new NotesMenuStrip(acts, this));
+        addAction(stripAct);
+        addSeparator();
+    }
 
     addAction(a.undo);
     addAction(a.redo);
@@ -16,26 +22,25 @@ MenuContext::MenuContext(NoteEditActions *acts, QWidget *parent)
     addAction(a.cut);
     addAction(a.copy);
     addAction(a.paste);
+    addAction(a.pastePlain);
     addSeparator();
     addAction(a.selectAll);
 
     if (!acts->editor()->isReadOnly()) {
         addSeparator();
-        addAction(a.font);
-        addAction(a.textColor);
-        addAction(a.backgroundColor);
-
-        QMenu *listMenu = addMenu(
-            QString::fromUtf8(obs_module_text("NotesList")));
-        for (QAction *la : a.list)
-            listMenu->addAction(la);
-        listMenu->addSeparator();
-        listMenu->addAction(a.indentIncrease);
-        listMenu->addAction(a.indentDecrease);
-
-        addSeparator();
         addAction(a.clearFormat);
     }
 
-    connect(this, &QMenu::aboutToShow, this, [acts]() { acts->refresh(); });
+    for (QAction *act : actions()) {
+        if (act->isSeparator())
+            continue;
+        const QString t = act->text();
+        const qsizetype i = t.indexOf(QLatin1Char('\t'));
+        if (i >= 0)
+            act->setText(t.left(i));
+    }
+
+    connect(this, &QMenu::aboutToShow, this, [acts]() {
+        acts->refresh();
+    });
 }

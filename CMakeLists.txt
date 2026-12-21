@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(E33-Editor)
+project(Workflow-Plus)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,7 +9,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 if (MSVC)
-    add_compile_options(/permissive- /Zc:__cplusplus)
+    add_compile_options(/permissive- /Zc:__cplusplus /utf-8)
     set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /Zi")
     set(CMAKE_SHARED_LINKER_FLAGS_RELEASE
         "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} /DEBUG /OPT:REF /OPT:ICF")
@@ -24,7 +24,7 @@ set(QT6_PATH "C:/Qt/6.11.1/msvc2022_64" CACHE PATH
 
 set(CMAKE_PREFIX_PATH "${QT6_PATH}")
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg)
 
 add_library(libobs SHARED IMPORTED)
 set_target_properties(libobs PROPERTIES
@@ -40,7 +40,7 @@ set_target_properties(obs-frontend-api PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES
         "${OBS_PATH}/frontend/api;${OBS_BUILD}/frontend/api;${OBS_BUILD}/config")
 
-add_library(E33-Editor SHARED
+add_library(WorkflowPlus SHARED
     plugin.cpp
     plugin.hpp
 
@@ -137,6 +137,8 @@ add_library(E33-Editor SHARED
     src/scene-filters/scene-filters-tab.cpp
     src/scene-filters/scene-filters-tab.hpp
 
+    src/notes/notes-tab.cpp
+    src/notes/notes-tab.hpp
     src/notes/notes-tab-scene.cpp
     src/notes/notes-tab-scene.hpp
     src/notes/notes-tab-source.cpp
@@ -147,6 +149,9 @@ add_library(E33-Editor SHARED
 
     src/notes/edit-note-bar.cpp
     src/notes/edit-note-bar.hpp
+
+    src/notes/special-chars-dialog.cpp
+    src/notes/special-chars-dialog.hpp
 
     src/filters-files/filters-copy-paste.cpp
     src/filters-files/filters-copy-paste.hpp
@@ -169,8 +174,8 @@ add_library(E33-Editor SHARED
     src/widgets/alignment-grid.cpp
     src/widgets/alignment-grid.hpp
 
-    src/widgets/e33-spinbox.cpp
-    src/widgets/e33-spinbox.hpp
+    src/widgets/spinbox.cpp
+    src/widgets/spinbox.hpp
 
     src/widgets/box-filters.cpp
     src/widgets/box-filters.hpp
@@ -180,6 +185,9 @@ add_library(E33-Editor SHARED
 
     src/widgets/filters-header.cpp
     src/widgets/filters-header.hpp
+
+    src/widgets/control-media.cpp
+    src/widgets/control-media.hpp
 
     src/widgets/separator.cpp
     src/widgets/separator.hpp
@@ -196,14 +204,17 @@ add_library(E33-Editor SHARED
     src/widgets/sign.hpp
 )
 
-target_include_directories(E33-Editor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+set_target_properties(WorkflowPlus PROPERTIES OUTPUT_NAME "Workflow+")
 
-target_link_libraries(E33-Editor PRIVATE
+target_include_directories(WorkflowPlus PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+
+target_link_libraries(WorkflowPlus PRIVATE
     libobs
     obs-frontend-api
     Qt6::Core
     Qt6::Gui
     Qt6::Widgets
+    Qt6::Svg
 )
 
 set(OBS_INSTALL_PATH "C:/Program Files/obs-studio" CACHE PATH
@@ -213,10 +224,10 @@ if (CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
         "Prefijo de instalacion" FORCE)
 endif()
 
-install(TARGETS E33-Editor
+install(TARGETS WorkflowPlus
     RUNTIME DESTINATION "obs-plugins/64bit"
     LIBRARY DESTINATION "obs-plugins/64bit"
     ARCHIVE DESTINATION "lib")
 
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data/obs-plugins/E33-Editor"
-        DESTINATION "data/obs-plugins")
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data/"
+        DESTINATION "data/obs-plugins/Workflow+")

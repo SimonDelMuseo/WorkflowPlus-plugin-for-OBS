@@ -17,6 +17,8 @@ std::string GetIconPath(const std::string &iconName);
 
 void RefreshButtonIcons();
 
+QIcon SourceIcon(const char *unversionedId);
+
 struct BoxBorder {
     int width  = 1;
     QColor color{0x80, 0x80, 0x80};

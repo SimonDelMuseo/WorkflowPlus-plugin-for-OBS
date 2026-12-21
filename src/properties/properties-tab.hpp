@@ -18,6 +18,8 @@ class PropertiesTab : public QWidget
 public:
     explicit PropertiesTab(EditorModel *model, QWidget *parent = nullptr);
 
+    void resetToDefaults();
+
 private slots:
     void refreshUI();
 
@@ -32,6 +34,8 @@ private:
 private:
     EditorModel        *model        = nullptr;
     QVBoxLayout        *mainLayout   = nullptr;
+    QWidget            *contentBox   = nullptr;
+    QWidget            *resetFooter  = nullptr;
     OBSPropertiesView  *propertiesUI = nullptr;
 
     obs_source_t       *lastSource   = nullptr;

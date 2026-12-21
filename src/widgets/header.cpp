@@ -30,11 +30,40 @@ extern "C" {
 
 static bool s_editingSourceName = false;
 
+class PreviewBtn : public QPushButton
+{
+public:
+    using QPushButton::QPushButton;
+
+    void setBorderColor(const QColor &c)
+    {
+        if (border_ == c)
+            return;
+        border_ = c;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        QPushButton::paintEvent(event);
+        if (!border_.isValid())
+            return;
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(QPen(border_, 2.0));
+        p.drawRect(QRectF(1.0, 1.0, width() - 2.0, height() - 2.0));
+    }
+
+private:
+    QColor border_;
+};
+
 Header::Header(EditorModel *model, QWidget *parent)
     : QFrame(parent)
     , model(model)
 {
-    setObjectName("E33_Header");
+    setObjectName("Header");
     
     setFrameShape(QFrame::StyledPanel);
     setFrameShadow(QFrame::Plain);
@@ -158,7 +187,7 @@ Header::Header(EditorModel *model, QWidget *parent)
         "}"
     );
 
-    previewBtn = new QPushButton(this);
+    previewBtn = new PreviewBtn(this);
     previewBtn->setFlat(true);
     previewBtn->setFixedSize(26, 26);
     previewBtn->setFocusPolicy(Qt::NoFocus);
@@ -279,9 +308,7 @@ Header::Header(EditorModel *model, QWidget *parent)
                 };
                 const QColor c(mix(0xe0, 0, k), mix(0xb3, 0, k),
                                mix(0x5e, 0, k));
-                previewBtn->setStyleSheet(
-                    QStringLiteral("QPushButton { border: 2px solid %1; }")
-                        .arg(c.name()));
+                static_cast<PreviewBtn *>(previewBtn)->setBorderColor(c);
             });
 
     previewAutoClose = new QTimer(this);
@@ -453,67 +480,16 @@ void Header::refreshSourceIcon()
         return;
     }
 
-    QWidget *main = static_cast<QWidget *>(obs_frontend_get_main_window());
-    if (!main)
-        return;
-
     const char *id = obs_source_get_unversioned_id(src);
     if (!id) {
         sourceIconBtn->setIcon(QIcon());
         return;
     }
 
-    if (strcmp(id, "scene") == 0) {
-        QVariant v = main->property("sceneIcon");
-        if (v.isValid()) {
-            QIcon icon = v.value<QIcon>();
-            if (!icon.isNull()) {
-                sourceIconBtn->setIcon(icon);
-                sourceIconBtn->setIconSize(QSize(18, 18));
-            }
-        }
-        return;
-    }
-
-    if (strcmp(id, "group") == 0) {
-        QVariant v = main->property("groupIcon");
-        if (v.isValid()) {
-            QIcon icon = v.value<QIcon>();
-            if (!icon.isNull()) {
-                sourceIconBtn->setIcon(icon);
-                sourceIconBtn->setIconSize(QSize(18, 18));
-            }
-        }
-        return;
-    }
-
-    obs_icon_type type = obs_source_get_icon_type(id);
-    const char *prop = "defaultIcon";
-
-    switch (type) {
-    case OBS_ICON_TYPE_IMAGE:                  prop = "imageIcon"; break;
-    case OBS_ICON_TYPE_COLOR:                  prop = "colorIcon"; break;
-    case OBS_ICON_TYPE_SLIDESHOW:              prop = "slideshowIcon"; break;
-    case OBS_ICON_TYPE_AUDIO_INPUT:            prop = "audioInputIcon"; break;
-    case OBS_ICON_TYPE_AUDIO_OUTPUT:           prop = "audioOutputIcon"; break;
-    case OBS_ICON_TYPE_DESKTOP_CAPTURE:        prop = "desktopCapIcon"; break;
-    case OBS_ICON_TYPE_WINDOW_CAPTURE:         prop = "windowCapIcon"; break;
-    case OBS_ICON_TYPE_GAME_CAPTURE:           prop = "gameCapIcon"; break;
-    case OBS_ICON_TYPE_CAMERA:                 prop = "cameraIcon"; break;
-    case OBS_ICON_TYPE_TEXT:                   prop = "textIcon"; break;
-    case OBS_ICON_TYPE_MEDIA:                  prop = "mediaIcon"; break;
-    case OBS_ICON_TYPE_BROWSER:                prop = "browserIcon"; break;
-    case OBS_ICON_TYPE_PROCESS_AUDIO_OUTPUT:   prop = "audioProcessOutputIcon"; break;
-    default:                                   prop = "defaultIcon"; break;
-    }
-
-    QVariant v = main->property(prop);
-    if (v.isValid()) {
-        QIcon icon = v.value<QIcon>();
-        if (!icon.isNull()) {
-            sourceIconBtn->setIcon(icon);
-            sourceIconBtn->setIconSize(QSize(18, 18));
-        }
+    const QIcon icon = editorui::SourceIcon(id);
+    if (!icon.isNull()) {
+        sourceIconBtn->setIcon(icon);
+        sourceIconBtn->setIconSize(QSize(18, 18));
     }
 }
 
@@ -730,7 +706,7 @@ void Header::refreshPreviewBtn()
     switch (wanted) {
     case 1:
         previewBlink->stop();
-        previewBtn->setStyleSheet(QString());
+        static_cast<PreviewBtn *>(previewBtn)->setBorderColor(QColor());
         applyPreviewBtnIcon();
         previewBtn->setEnabled(false);
         break;
@@ -742,8 +718,8 @@ void Header::refreshPreviewBtn()
     case 3:
         previewBlink->stop();
         previewBtn->setEnabled(true);
-        previewBtn->setStyleSheet(
-            QStringLiteral("QPushButton { border: 2px solid #FF4444; }"));
+        static_cast<PreviewBtn *>(previewBtn)->setBorderColor(
+            QColor(0xFF, 0x44, 0x44));
         applyPreviewBtnIcon();
         break;
     }

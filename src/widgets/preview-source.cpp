@@ -147,7 +147,7 @@ void PreviewSource::closeEvent(QCloseEvent *event)
 void PreviewSource::storeGeometryState()
 {
     QSettings settings(QSettings::IniFormat, QSettings::UserScope,
-                       QStringLiteral("E33-Editor"),
+                       QStringLiteral("Workflow+"),
                        QStringLiteral("PreviewWindow"));
     settings.setValue(QStringLiteral("geometry"),
                       saveGeometry());
@@ -156,7 +156,7 @@ void PreviewSource::storeGeometryState()
 void PreviewSource::clearStoredGeometry()
 {
     QSettings settings(QSettings::IniFormat, QSettings::UserScope,
-                       QStringLiteral("E33-Editor"),
+                       QStringLiteral("Workflow+"),
                        QStringLiteral("PreviewWindow"));
     settings.clear();
     settings.sync();
@@ -166,7 +166,7 @@ void PreviewSource::clearStoredGeometry()
 void PreviewSource::restoreGeometryState()
 {
     QSettings settings(QSettings::IniFormat, QSettings::UserScope,
-                       QStringLiteral("E33-Editor"),
+                       QStringLiteral("Workflow+"),
                        QStringLiteral("PreviewWindow"));
     const QByteArray geom =
         settings.value(QStringLiteral("geometry")).toByteArray();

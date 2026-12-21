@@ -646,7 +646,7 @@ void EditorModel::applyCustomColorToSelection(const QColor &color)
     emit modelUpdated();
 }
 
-static void e33_apply_bounds_to_item(obs_sceneitem_t *item, obs_bounds_type type)
+static void apply_bounds_to_item(obs_sceneitem_t *item, obs_bounds_type type)
 {
     if (!item)
         return;
@@ -821,7 +821,7 @@ void EditorModel::runTransformAction(const char *nameKey,
     obs_data_release(after);
 }
 
-static void e33_get_item_box(obs_sceneitem_t *item, vec3 &tl, vec3 &br)
+static void get_item_box(obs_sceneitem_t *item, vec3 &tl, vec3 &br)
 {
     matrix4 boxTransform;
     obs_sceneitem_get_box_transform(item, &boxTransform);
@@ -843,16 +843,16 @@ static void e33_get_item_box(obs_sceneitem_t *item, vec3 &tl, vec3 &br)
     getMinPos(1.0f, 1.0f);
 }
 
-static vec3 e33_get_item_tl(obs_sceneitem_t *item)
+static vec3 get_item_tl(obs_sceneitem_t *item)
 {
     vec3 tl, br;
-    e33_get_item_box(item, tl, br);
+    get_item_box(item, tl, br);
     return tl;
 }
 
-static void e33_rotate_item(obs_sceneitem_t *item, float rot)
+static void rotate_item(obs_sceneitem_t *item, float rot)
 {
-    const vec3 tl = e33_get_item_tl(item);
+    const vec3 tl = get_item_tl(item);
 
     rot += obs_sceneitem_get_rot(item);
     if (rot >= 360.0f)
@@ -862,7 +862,7 @@ static void e33_rotate_item(obs_sceneitem_t *item, float rot)
     obs_sceneitem_set_rot(item, rot);
     obs_sceneitem_force_update_transform(item);
 
-    vec3 newTL = e33_get_item_tl(item);
+    vec3 newTL = get_item_tl(item);
     vec2 pos;
     obs_sceneitem_get_pos(item, &pos);
     pos.x += tl.x - newTL.x;
@@ -873,21 +873,21 @@ static void e33_rotate_item(obs_sceneitem_t *item, float rot)
 void EditorModel::rotate90CW()
 {
     runTransformAction("UndoRotate90", [](obs_sceneitem_t *item) {
-        e33_rotate_item(item, 90.0f);
+        rotate_item(item, 90.0f);
     });
 }
 
 void EditorModel::rotate90CCW()
 {
     runTransformAction("UndoRotate90CCW", [](obs_sceneitem_t *item) {
-        e33_rotate_item(item, -90.0f);
+        rotate_item(item, -90.0f);
     });
 }
 
 void EditorModel::rotate180()
 {
     runTransformAction("UndoRotate180", [](obs_sceneitem_t *item) {
-        e33_rotate_item(item, 180.0f);
+        rotate_item(item, 180.0f);
     });
 }
 
@@ -916,18 +916,18 @@ void EditorModel::flipVertical()
 void EditorModel::fitToScreen()
 {
     runTransformAction("UndoFit", [](obs_sceneitem_t *item) {
-        e33_apply_bounds_to_item(item, OBS_BOUNDS_SCALE_INNER);
+        apply_bounds_to_item(item, OBS_BOUNDS_SCALE_INNER);
     });
 }
 
 void EditorModel::stretchToScreen()
 {
     runTransformAction("UndoStretch", [](obs_sceneitem_t *item) {
-        e33_apply_bounds_to_item(item, OBS_BOUNDS_STRETCH);
+        apply_bounds_to_item(item, OBS_BOUNDS_STRETCH);
     });
 }
 
-static void e33_center_item_on_screen(obs_sceneitem_t *item, bool centerX, bool centerY)
+static void center_item_on_screen(obs_sceneitem_t *item, bool centerX, bool centerY)
 {
     if (!item)
         return;
@@ -951,7 +951,7 @@ static void e33_center_item_on_screen(obs_sceneitem_t *item, bool centerX, bool 
     obs_sceneitem_force_update_transform(item);
 
     vec3 tl, br;
-    e33_get_item_box(item, tl, br);
+    get_item_box(item, tl, br);
 
     vec2 pos;
     obs_sceneitem_get_pos(item, &pos);
@@ -967,21 +967,21 @@ static void e33_center_item_on_screen(obs_sceneitem_t *item, bool centerX, bool 
 void EditorModel::centerToScreen()
 {
     runTransformAction("UndoCenter", [](obs_sceneitem_t *item) {
-        e33_center_item_on_screen(item, true, true);
+        center_item_on_screen(item, true, true);
     });
 }
 
 void EditorModel::centerVertical()
 {
     runTransformAction("UndoCenter", [](obs_sceneitem_t *item) {
-        e33_center_item_on_screen(item, false, true);
+        center_item_on_screen(item, false, true);
     });
 }
 
 void EditorModel::centerHorizontal()
 {
     runTransformAction("UndoCenter", [](obs_sceneitem_t *item) {
-        e33_center_item_on_screen(item, true, false);
+        center_item_on_screen(item, true, false);
     });
 }
 

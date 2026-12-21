@@ -23,9 +23,6 @@ public:
 private slots:
     void refreshUI();
 
-protected:
-    void resizeEvent(QResizeEvent *event) override;
-
 private:
     EditorModel *model = nullptr;
 

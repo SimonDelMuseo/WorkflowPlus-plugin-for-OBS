@@ -1,6 +1,6 @@
 #include "edit-position.hpp"
 #include "src/widgets/alignment-grid.hpp"
-#include "src/widgets/e33-spinbox.hpp"
+#include "src/widgets/spinbox.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -18,7 +18,7 @@ static QLabel *makeSubtitleLabel(const char *key, QWidget *parent)
 
 static QDoubleSpinBox *makeSpin(QWidget *parent)
 {
-    auto *spin = new E33DoubleSpinBox(parent);
+    auto *spin = new DoubleSpinBox(parent);
     spin->setSuffix(" px");
     spin->setDecimals(2);
     spin->setRange(-90001, 90001);
@@ -28,7 +28,7 @@ static QDoubleSpinBox *makeSpin(QWidget *parent)
 
 static QDoubleSpinBox *makeSpinSize(QWidget *parent)
 {
-    auto *spin = new E33DoubleSpinBox(parent);
+    auto *spin = new DoubleSpinBox(parent);
     spin->setSuffix(" px");
     spin->setDecimals(2);
     spin->setRange(-90001, 90001);
@@ -38,7 +38,7 @@ static QDoubleSpinBox *makeSpinSize(QWidget *parent)
 
 static QDoubleSpinBox *makeSpinRot(QWidget *parent)
 {
-    auto *spin = new E33DoubleSpinBox(parent);
+    auto *spin = new DoubleSpinBox(parent);
     spin->setSuffix(QString::fromUtf8("\xC2\xB0"));
     spin->setDecimals(2);
     spin->setRange(-360, 360);

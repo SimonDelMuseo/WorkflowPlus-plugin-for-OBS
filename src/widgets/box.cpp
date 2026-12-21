@@ -6,7 +6,7 @@
 Box::Box(QWidget *parent)
     : QFrame(parent)
 {
-    setObjectName("E33_Box");
+    setObjectName("Box");
 
     setFrameShape(QFrame::NoFrame);
 

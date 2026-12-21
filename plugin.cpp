@@ -15,11 +15,11 @@ static QPointer<EditorDock> editorDock;
 static EditorModel      *model      = nullptr;
 
 OBS_DECLARE_MODULE()
-OBS_MODULE_USE_DEFAULT_LOCALE("E33-Editor", "en-US")
+OBS_MODULE_USE_DEFAULT_LOCALE("Workflow+", "en-US")
 
 bool obs_module_load(void)
 {
-    blog(LOG_INFO, "[E33 Editor] Loaded");
+    blog(LOG_INFO, "[Workflow+] Loaded");
 
     if (!QApplication::instance()) {
         int argc = 0;
@@ -35,8 +35,8 @@ bool obs_module_load(void)
     controller = new EditorController(editorDock, model);
 
     obs_frontend_add_dock_by_id(
-        "E33-Editor",
-        obs_module_text("E33PanelName"),
+        "Workflow+",
+        obs_module_text("PanelName"),
         editorDock.data()
     );
 
@@ -45,12 +45,12 @@ bool obs_module_load(void)
 
 void obs_module_unload(void)
 {
-    blog(LOG_INFO, "[E33 Editor] Unloaded");
+    blog(LOG_INFO, "[Workflow+] Unloaded");
 
     delete controller;
     controller = nullptr;
 
-    obs_frontend_remove_dock("E33-Editor");
+    obs_frontend_remove_dock("Workflow+");
     if (editorDock) {
         delete editorDock;
         editorDock = nullptr;

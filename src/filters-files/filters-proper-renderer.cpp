@@ -38,7 +38,7 @@ static void refreshPropertiesViewsFor(obs_source_t *target, bool skipFocused = f
 
 static void filter_props_undo_cb(const char *data)
 {
-    blog(LOG_INFO, "[E33][undo] POP-FILTRO data=%.120s", data ? data : "(null)");
+    blog(LOG_INFO, "[Workflow+][undo] POP-FILTRO data=%.120s", data ? data : "(null)");
     obs_data_t *dat = obs_data_create_from_json(data);
     if (!dat)
         return;
@@ -90,7 +90,7 @@ static void UpdateFilterProperties(void *obj, obs_data_t *old_settings, obs_data
     const char *r = obs_data_get_json(redo_wrapper);
 
     if (u && r && strcmp(u, r) != 0) {
-        blog(LOG_INFO, "[E33][undo] REG-FILTRO '%s' old=%s",
+        blog(LOG_INFO, "[Workflow+][undo] REG-FILTRO '%s' old=%s",
              obs_source_get_name(filter),
              old_settings ? "pre-cambio(BUENA)" : "NULO(basura)");
 
@@ -113,7 +113,7 @@ static void UpdateFilterProperties(void *obj, obs_data_t *old_settings, obs_data
 FiltersProperRenderer::FiltersProperRenderer(QWidget *parent)
     : QFrame(parent)
 {
-    setObjectName("E33_FilterProperties");
+    setObjectName("FilterProperties");
     setFrameShape(QFrame::StyledPanel);
     setFrameShadow(QFrame::Plain);
 

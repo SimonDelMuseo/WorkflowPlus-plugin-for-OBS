@@ -10,7 +10,6 @@
 #include <QFormLayout>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QResizeEvent>
 
 extern "C" {
 #include <obs.h>
@@ -95,26 +94,4 @@ void FiltersTab::refreshUI()
     if (src) {
         properRenderer->updateValues();
     }
-}
-
-void FiltersTab::resizeEvent(QResizeEvent *event)
-{
-    QWidget::resizeEvent(event);
-
-    auto *sa = findChild<QScrollArea *>();
-    if (!sa)
-        return;
-
-    QWidget *sw = sa->widget();
-    blog(LOG_INFO,
-         "[E33][ancho] tabW=%d vpW=%d | scrollWidget minW=%d hintW=%d | "
-         "list minW=%d hintW=%d | hbarVisible=%d hbarMax=%d | tab minW=%d",
-         width(), sa->viewport()->width(),
-         sw ? sw->minimumSizeHint().width() : -1,
-         sw ? sw->sizeHint().width() : -1,
-         filtersRenderer ? filtersRenderer->minimumSizeHint().width() : -1,
-         filtersRenderer ? filtersRenderer->sizeHint().width() : -1,
-         (int)sa->horizontalScrollBar()->isVisible(),
-         sa->horizontalScrollBar()->maximum(),
-         minimumWidth());
 }

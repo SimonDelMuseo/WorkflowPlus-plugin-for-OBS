@@ -16,12 +16,53 @@
 #include <QApplication>
 #include <QPalette>
 #include <QRegularExpression>
+#include <QVariant>
+#include <cstring>
 
 namespace editorui {
 
 std::string GetThemeTypeName()
 {
     return obs_frontend_is_theme_dark() ? "Dark" : "Light";
+}
+
+QIcon SourceIcon(const char *unversionedId)
+{
+    if (!unversionedId)
+        return QIcon();
+
+    QWidget *main = static_cast<QWidget *>(obs_frontend_get_main_window());
+    if (!main)
+        return QIcon();
+
+    const char *prop = nullptr;
+    if (strcmp(unversionedId, "scene") == 0)
+        prop = "sceneIcon";
+    else if (strcmp(unversionedId, "group") == 0)
+        prop = "groupIcon";
+    else {
+        switch (obs_source_get_icon_type(unversionedId)) {
+        case OBS_ICON_TYPE_IMAGE:                prop = "imageIcon";   break;
+        case OBS_ICON_TYPE_COLOR:                prop = "colorIcon";   break;
+        case OBS_ICON_TYPE_SLIDESHOW:            prop = "slideshowIcon"; break;
+        case OBS_ICON_TYPE_AUDIO_INPUT:          prop = "audioInputIcon"; break;
+        case OBS_ICON_TYPE_AUDIO_OUTPUT:         prop = "audioOutputIcon"; break;
+        case OBS_ICON_TYPE_DESKTOP_CAPTURE:      prop = "desktopCapIcon"; break;
+        case OBS_ICON_TYPE_WINDOW_CAPTURE:       prop = "windowCapIcon"; break;
+        case OBS_ICON_TYPE_GAME_CAPTURE:         prop = "gameCapIcon";  break;
+        case OBS_ICON_TYPE_CAMERA:               prop = "cameraIcon";   break;
+        case OBS_ICON_TYPE_TEXT:                 prop = "textIcon";     break;
+        case OBS_ICON_TYPE_MEDIA:                prop = "mediaIcon";    break;
+        case OBS_ICON_TYPE_BROWSER:              prop = "browserIcon";  break;
+        case OBS_ICON_TYPE_PROCESS_AUDIO_OUTPUT: prop = "audioProcessOutputIcon"; break;
+        default:                                 prop = "defaultIcon"; break;
+        }
+    }
+
+    const QVariant v = main->property(prop);
+    if (!v.isValid())
+        return QIcon();
+    return v.value<QIcon>();
 }
 
 namespace {

@@ -44,6 +44,7 @@
 #include <obs-data.h>
 #include <obs.h>
 #include <qtimer.h>
+#include <qscopeguard.h>
 #include <obs-frontend-api.h>
 
 using namespace std;
@@ -206,7 +207,7 @@ Q_DECLARE_METATYPE(media_frames_per_second);
 
 void OBSPropertiesView::ReloadProperties()
 {
-	if (inModalDialog || refreshing) {
+	if (inModalDialog || refreshing || inControlChanged) {
 		pendingRefresh = true;
 		return;
 	}
@@ -281,7 +282,7 @@ void OBSPropertiesView::RefreshPropertiesNow()
         if (contentH > 0)
             setFixedHeight(contentH);
 
-        blog(LOG_INFO, "[E33][scroll] fixedH=%d contentSizeHint=%d contentMinHint=%d vp=%d",
+        blog(LOG_INFO, "[Workflow+][scroll] fixedH=%d contentSizeHint=%d contentMinHint=%d vp=%d",
              height(), contentH,
              widget ? widget->minimumSizeHint().height() : -1,
              viewport() ? viewport()->height() : -1);
@@ -303,7 +304,7 @@ void OBSPropertiesView::RefreshPropertiesNow()
 
 void OBSPropertiesView::RefreshProperties()
 {
-	if (inModalDialog || refreshing) {
+	if (inModalDialog || refreshing || inControlChanged) {
 		pendingRefresh = true;
 		return;
 	}
@@ -2167,6 +2168,15 @@ void WidgetInfo::TogglePasswordText(bool show)
 
 void WidgetInfo::ControlChanged()
 {
+    QPointer<OBSPropertiesView> guardView(view);
+    view->inControlChanged++;
+    auto leaveGuard = qScopeGuard([guardView]() {
+        if (guardView && --guardView->inControlChanged <= 0) {
+            guardView->inControlChanged = 0;
+            guardView->FlushPendingRefresh();
+        }
+    });
+
     const char *setting = obs_property_name(property);
     obs_property_type type = obs_property_get_type(property);
 
@@ -2317,9 +2327,11 @@ void WidgetInfo::ControlChanged()
                 view->callback(applyObj.Get(), old_settings_cache, view->settings);
         }
 
-        view->lastFocused = focusedSetting;
-        QMetaObject::invokeMethod(view, pathPicked ? "ReloadProperties" : "RefreshProperties",
-                                  Qt::QueuedConnection);
+        if (guardView) {
+            guardView->lastFocused = focusedSetting;
+            QMetaObject::invokeMethod(guardView, pathPicked ? "ReloadProperties" : "RefreshProperties",
+                                      Qt::QueuedConnection);
+        }
     }
 }
 

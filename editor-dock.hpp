@@ -7,6 +7,7 @@
 class EditorWidget;
 class EditorModel;
 class Information;
+class ControlMedia;
 class FiltersHeader;
 class FiltersRenderer;
 class Header;
@@ -25,9 +26,6 @@ public:
 
     void registerPopout(QWidget *w);
 
-protected:
-    void resizeEvent(QResizeEvent *event) override;
-
 private:
     EditorWidget *editorWidget = nullptr;
     EditorModel  *model        = nullptr;
@@ -43,6 +41,13 @@ private:
     void setFiltersBarVisible(bool show);
     QPropertyAnimation *filtersBarAnim = nullptr;
     bool filtersBarShown = false;
+
+    QWidget *mediaBar = nullptr;
+    ControlMedia *mediaControl = nullptr;
+    void setMediaBarVisible(bool show);
+    void refreshMediaBar();
+    QPropertyAnimation *mediaBarAnim = nullptr;
+    bool mediaBarShown = false;
 
     QList<QPointer<QWidget>> openPopouts;
 

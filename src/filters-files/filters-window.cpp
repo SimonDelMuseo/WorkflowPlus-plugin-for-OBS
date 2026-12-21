@@ -12,6 +12,7 @@
 #include <QCheckBox>
 #include <QPushButton>
 #include <QApplication>
+#include <QPointer>
 #include <QScreen>
 
 extern "C" {
@@ -23,14 +24,32 @@ extern "C" {
 
 static std::atomic_bool g_obsShuttingDown{false};
 
+static QList<QPointer<FilterWindow>> g_popouts;
+
 static constexpr int kMinHeightExpanded = 300;
 
 int FilterWindow::liveCount = 0;
 
 void FilterWindow::frontend_cb(enum obs_frontend_event event, void *)
 {
-    if (event == OBS_FRONTEND_EVENT_EXIT)
+    if (event == OBS_FRONTEND_EVENT_EXIT) {
         g_obsShuttingDown = true;
+
+        for (const QPointer<FilterWindow> &fw : g_popouts) {
+            if (fw)
+                delete fw.data();
+        }
+        g_popouts.clear();
+        return;
+    }
+
+    if (event != OBS_FRONTEND_EVENT_THEME_CHANGED)
+        return;
+    QMetaObject::invokeMethod(qApp, []() {
+        for (QWidget *w : QApplication::topLevelWidgets())
+            if (auto *fw = qobject_cast<FilterWindow *>(w))
+                fw->refreshOwnerIcon();
+    }, Qt::QueuedConnection);
 }
 
 
@@ -238,6 +257,7 @@ FilterWindow::FilterWindow(QWidget *parent)
     if (liveCount == 0)
         obs_frontend_add_event_callback(FilterWindow::frontend_cb, nullptr);
     liveCount++;
+    g_popouts.append(this);
 
     move(nextCascadePos());
 }
@@ -374,6 +394,7 @@ void FilterWindow::setModel(FiltersModel *m, int filterIndex)
     } else {
         setWindowTitle(QString::fromUtf8(name));
     }
+    refreshOwnerIcon();
 
     currentFilter = obs_source_get_ref(filter);
     nameEdit->setText(QString::fromUtf8(name));
@@ -390,6 +411,16 @@ void FilterWindow::setModel(FiltersModel *m, int filterIndex)
         FilterWindow::native_rename_cb, this);
 
     properRenderer->setFilter(filter);
+}
+
+void FilterWindow::refreshOwnerIcon()
+{
+    QIcon icon;
+    if (currentOwner) {
+        if (const char *id = obs_source_get_unversioned_id(currentOwner))
+            icon = editorui::SourceIcon(id);
+    }
+    setWindowIcon(icon);
 }
 
 void FilterWindow::commitRename()

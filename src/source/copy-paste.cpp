@@ -71,9 +71,6 @@ CopyPaste::CopyPaste(QWidget *parent)
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->addWidget(box);
 
-    connect(model, &EditorModel::sceneChanged, this, [this]() {
-    });
-
     connect(btnCopy, &QPushButton::clicked, this, [this]() {
         if (!model)
             return;

@@ -40,8 +40,6 @@ AudioSettings::AudioSettings(QWidget *parent)
         hideInMixerButton->setFocusPolicy(Qt::NoFocus);
         hideInMixerButton->setCursor(Qt::ArrowCursor);
 
-        disconnect(hideInMixerButton, nullptr, nullptr, nullptr);
-
         refreshMixerState(nullptr);
 
                 
@@ -193,7 +191,7 @@ AudioSettings::AudioSettings(QWidget *parent)
 }
 
 
-static bool e33_is_source_in_preview(obs_source_t *src)
+static bool is_source_in_preview(obs_source_t *src)
 {
     if (!obs_frontend_preview_program_mode_active())
         return false;
@@ -252,7 +250,7 @@ void AudioSettings::refreshMixerState(obs_source_t *src)
 
         unassigned = (obs_source_get_audio_mixers(src) & 0x3F) == 0;
         active     = obs_source_active(src) && obs_source_audio_active(src);
-        previewed  = e33_is_source_in_preview(src);
+        previewed  = is_source_in_preview(src);
     }
 
     const char *state = "MixerState.Active";

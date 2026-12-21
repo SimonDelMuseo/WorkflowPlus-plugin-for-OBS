@@ -14,7 +14,7 @@
 FiltersHeader::FiltersHeader(QWidget *parent)
     : QFrame(parent)
 {
-    setObjectName("E33_FiltersHeader");
+    setObjectName("FiltersHeader");
 
     setFrameShape(QFrame::NoFrame);
     setFrameShadow(QFrame::Plain);

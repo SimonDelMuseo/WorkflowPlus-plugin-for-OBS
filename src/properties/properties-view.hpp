@@ -106,6 +106,7 @@ private:
 	bool refreshing = false;
 	bool pendingRefresh = false;
 	bool inModalDialog = false;
+	int inControlChanged = 0;
 	bool registeredInList = false;
 	obs_source_t *updateSignalSrc = nullptr;
 	static void UpdatePropertiesSignalCb(void *data, calldata_t *params);

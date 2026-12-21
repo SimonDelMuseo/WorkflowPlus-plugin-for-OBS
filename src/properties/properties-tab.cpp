@@ -9,15 +9,21 @@ extern "C" {
 #include <obs-module.h>
 
 #include <QVBoxLayout>
+#include <QHBoxLayout>
 #include <QScrollArea>
 #include <QPropertyAnimation>
 #include <QLabel>
 #include <QMainWindow>
 #include <QApplication>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QPainter>
 
 #include <cstring>
+#include <string>
 
 #include "properties-view.hpp"
+#include "editor-ui-helpers.hpp"
 
 static obs_properties_t *ReloadSourceProperties(void *obj)
 {
@@ -42,7 +48,7 @@ static void refreshPropertiesViewsFor(obs_source_t *target, bool skipFocused = f
 
 static void properties_undo_cb(const char *data)
 {
-    blog(LOG_INFO, "[E33][undo] POP-PROP data=%.120s", data ? data : "(null)");
+    blog(LOG_INFO, "[Workflow+][undo] POP-PROP data=%.120s", data ? data : "(null)");
     obs_data_t *settings = obs_data_create_from_json(data);
     if (!settings)
         return;
@@ -76,7 +82,7 @@ static void UpdateSourceProperties(void *obj, obs_data_t *old_settings, obs_data
     const char *redo_data = obs_data_get_json(new_settings);
 
     if (undo_data && redo_data && strcmp(undo_data, redo_data) != 0) {
-        blog(LOG_INFO, "[E33][undo] REG-PROP '%s' old=%s",
+        blog(LOG_INFO, "[Workflow+][undo] REG-PROP '%s' old=%s",
              obs_source_get_name(source),
              old_settings ? "pre-cambio(BUENA)" : "NULO(basura)");
 
@@ -93,12 +99,60 @@ static void UpdateSourceProperties(void *obj, obs_data_t *old_settings, obs_data
     refreshPropertiesViewsFor(source, true);
 }
 
+namespace {
+class FooterLine : public QWidget
+{
+public:
+    using QWidget::QWidget;
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        QWidget::paintEvent(event);
+        QPainter p(this);
+        p.setPen(QPen(editorui::GetPanelLineColor(), 1));
+        p.drawLine(0, 0, width(), 0);
+    }
+};
+}
+
 PropertiesTab::PropertiesTab(EditorModel *model, QWidget *parent)
     : QWidget(parent)
     , model(model)
 {
-    mainLayout = new QVBoxLayout(this);
+    auto *outerLayout = new QVBoxLayout(this);
+    outerLayout->setContentsMargins(0, 0, 0, 0);
+    outerLayout->setSpacing(0);
+
+    contentBox = new QWidget(this);
+    mainLayout = new QVBoxLayout(contentBox);
     mainLayout->setContentsMargins(0, 0, 0, 0);
+    outerLayout->addWidget(contentBox, 1);
+
+    resetFooter = new FooterLine(this);
+    resetFooter->setObjectName("propertiesResetFooter");
+    auto *footLayout = new QHBoxLayout(resetFooter);
+    footLayout->setContentsMargins(0, 2, 0, 2);
+    footLayout->setSpacing(0);
+
+    auto *resetBtn = new QPushButton(resetFooter);
+    resetBtn->setObjectName("resetPropertiesButton");
+    resetBtn->setFixedHeight(26);
+    resetBtn->setText(QString::fromUtf8(obs_module_text("ResetPropertiesButton")));
+    resetBtn->setStyleSheet(QStringLiteral(
+        "#resetPropertiesButton { height: 26px; max-height: 26px;"
+        " min-height: 26px; margin: 0px;"
+        " padding-top: 0px; padding-bottom: 0px;"
+        " padding-left: 10px; padding-right: 10px; }"));
+    footLayout->addStretch(1);
+    footLayout->addWidget(resetBtn);
+    footLayout->addStretch(1);
+
+    resetFooter->hide();
+    outerLayout->addWidget(resetFooter);
+
+    connect(resetBtn, &QPushButton::clicked,
+            this, &PropertiesTab::resetToDefaults);
 
     connect(model, &EditorModel::modelUpdated,
             this, &PropertiesTab::refreshUI);
@@ -128,6 +182,9 @@ void PropertiesTab::refreshUI()
 {
     obs_source_t *source = model->selectedSource();
 
+    if (resetFooter)
+        resetFooter->setVisible(source != nullptr);
+
     if (!source) {
         lastSource = nullptr;
         showNoSourceMessage();
@@ -148,7 +205,7 @@ void PropertiesTab::buildPropertiesUI(obs_source_t *source)
 
     if (oldView) {
         mainLayout->removeWidget(oldView);
-        oldView->setParent(this);
+        oldView->setParent(contentBox);
     }
 
     QLayoutItem *item;
@@ -182,6 +239,8 @@ void PropertiesTab::buildPropertiesUI(obs_source_t *source)
     mainLayout->addWidget(propertiesUI);
 
     if (width() > 0 && isVisible()) {
+        if (QLayout *outer = layout())
+            outer->activate();
         mainLayout->activate();
         if (oldView)
             animatePushOut(oldView);
@@ -279,4 +338,51 @@ void PropertiesTab::animatePushOut(QWidget *oldView)
     contentAnims << animOld << animNew;
     animOld->start();
     animNew->start();
+}
+
+void PropertiesTab::resetToDefaults()
+{
+    obs_source_t *source = model ? model->selectedSource() : nullptr;
+    if (!source)
+        return;
+
+    QMessageBox::StandardButton reply = QMessageBox::question(
+        this,
+        QString::fromUtf8(obs_module_text("ResetConfirmTitle")),
+        QString::fromUtf8(obs_module_text("ResetConfirmText")),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (reply != QMessageBox::Yes)
+        return;
+
+    obs_data_t *settings = obs_source_get_settings(source);
+    obs_data_set_string(settings, "undo_uuid", obs_source_get_uuid(source));
+    const char *json = obs_data_get_json(settings);
+    std::string undo_data = json ? json : "";
+
+    obs_data_clear(settings);
+    obs_source_update(source, nullptr);
+
+    obs_data_set_string(settings, "undo_uuid", obs_source_get_uuid(source));
+    json = obs_data_get_json(settings);
+    std::string redo_data = json ? json : "";
+    obs_data_release(settings);
+
+    if (!undo_data.empty() && undo_data != redo_data) {
+        blog(LOG_INFO, "[Workflow+][undo] REG-RESET '%s'",
+             obs_source_get_name(source));
+
+        QString label = QString(obs_module_text("UndoResetProperties"))
+                            .arg(QString::fromUtf8(obs_source_get_name(source)));
+
+        obs_frontend_add_undo_redo_action(label.toUtf8().constData(),
+                                          properties_undo_cb, properties_undo_cb,
+                                          undo_data.c_str(), redo_data.c_str(),
+                                          false);
+    }
+
+    refreshPropertiesViewsFor(source);
+    obs_source_update_properties(source);
+
+    if (model)
+        model->modelUpdated();
 }

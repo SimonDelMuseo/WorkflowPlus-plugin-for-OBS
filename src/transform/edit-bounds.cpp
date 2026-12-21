@@ -1,6 +1,6 @@
 #include "edit-bounds.hpp"
 #include "src/widgets/alignment-grid.hpp"
-#include "src/widgets/e33-spinbox.hpp"
+#include "src/widgets/spinbox.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -30,7 +30,7 @@ static QLabel *makeFieldLabel(const QString &text, QWidget *parent)
 
 static QDoubleSpinBox *makeSpin(QWidget *parent)
 {
-    auto *spin = new E33DoubleSpinBox(parent);
+    auto *spin = new DoubleSpinBox(parent);
     spin->setSuffix(" px");
     spin->setDecimals(2);
     spin->setRange(1, 90001);
