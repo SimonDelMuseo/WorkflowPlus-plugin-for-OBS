@@ -11,7 +11,6 @@ AlignmentBox::AlignmentBox(QWidget *parent)
     : QWidget(parent)
 {
     auto *box = new Box(this);
-
     auto *line1 = new QHBoxLayout();
     line1->setContentsMargins(0, 0, 0, 0);
     line1->setSpacing(10);
@@ -32,7 +31,6 @@ AlignmentBox::AlignmentBox(QWidget *parent)
 
     line1->addWidget(btnCenterV);
     line1->addWidget(btnCenterH);
-
     auto *line2 = new QHBoxLayout();
     line2->setContentsMargins(0, 0, 0, 0);
     line2->setSpacing(10);
@@ -57,7 +55,6 @@ AlignmentBox::AlignmentBox(QWidget *parent)
     btnCenterScreen->setIconSize(QSize(18, 18));
     btnCenterScreen->setText(obs_module_text("CenterToScreen"));
     btnCenterScreen->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-
     line2->addWidget(btnFit);
     line2->addWidget(btnStretch);
     line2->addWidget(btnCenterScreen);
@@ -71,7 +68,6 @@ AlignmentBox::AlignmentBox(QWidget *parent)
     auto *main = new QVBoxLayout(this);
     main->setContentsMargins(0, 0, 0, 0);
     main->addWidget(box);
-
     connect(btnCenterV,      &QPushButton::clicked, this, &AlignmentBox::centerVertical);
     connect(btnCenterH,      &QPushButton::clicked, this, &AlignmentBox::centerHorizontal);
 

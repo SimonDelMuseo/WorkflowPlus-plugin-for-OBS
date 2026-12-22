@@ -46,20 +46,20 @@ add_library(WorkflowPlus SHARED
 
     resources.qrc
 
-    editor-dock.cpp
-    editor-dock.hpp
+    workflow-dock.cpp
+    workflow-dock.hpp
 
-    editor-widget.cpp
-    editor-widget.hpp
+    workflow-widget.cpp
+    workflow-widget.hpp
 
-    editor-controller.cpp
-    editor-controller.hpp
+    workflow-controller.cpp
+    workflow-controller.hpp
 
-    editor-model.cpp
-    editor-model.hpp
+    workflow-model.cpp
+    workflow-model.hpp
 
-    editor-ui-helpers.cpp
-    editor-ui-helpers.hpp
+    workflow-ui-helpers.cpp
+    workflow-ui-helpers.hpp
 
     src/source/source-tab.cpp
     src/source/source-tab.hpp
@@ -87,7 +87,7 @@ add_library(WorkflowPlus SHARED
 
     src/properties/IconLabel.cpp
     src/properties/IconLabel.hpp
-    
+
     src/properties/plain-text-edit.cpp
     src/properties/plain-text-edit.hpp
 
@@ -121,7 +121,7 @@ add_library(WorkflowPlus SHARED
 
     src/transform/edit-crop.cpp
     src/transform/edit-crop.hpp
-    
+
     src/transform/edit-position.cpp
     src/transform/edit-position.hpp
 
@@ -155,7 +155,7 @@ add_library(WorkflowPlus SHARED
 
     src/filters-files/filters-copy-paste.cpp
     src/filters-files/filters-copy-paste.hpp
-    
+
     src/filters-files/filters-model.cpp
     src/filters-files/filters-model.hpp
 
@@ -170,7 +170,7 @@ add_library(WorkflowPlus SHARED
 
     src/filters-files/filters-window.cpp
     src/filters-files/filters-window.hpp
-    
+
     src/widgets/alignment-grid.cpp
     src/widgets/alignment-grid.hpp
 
@@ -196,7 +196,7 @@ add_library(WorkflowPlus SHARED
     src/widgets/header.hpp
 
     src/widgets/information.cpp
-    src/widgets/information.hpp    
+    src/widgets/information.hpp
     src/widgets/preview-source.cpp
     src/widgets/preview-source.hpp
 

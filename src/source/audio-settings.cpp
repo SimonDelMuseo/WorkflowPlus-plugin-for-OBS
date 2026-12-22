@@ -15,7 +15,7 @@
 #include <obs-source.h>
 #include <obs-frontend-api.h>
 
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <cstring>
 
@@ -28,7 +28,6 @@ AudioSettings::AudioSettings(QWidget *parent)
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(6);
-
         row->addStretch();
 
         hideInMixerButton = new QPushButton();
@@ -39,19 +38,14 @@ AudioSettings::AudioSettings(QWidget *parent)
         hideInMixerButton->setAttribute(Qt::WA_TransparentForMouseEvents);
         hideInMixerButton->setFocusPolicy(Qt::NoFocus);
         hideInMixerButton->setCursor(Qt::ArrowCursor);
-
         refreshMixerState(nullptr);
-
-                
         row->addWidget(hideInMixerButton);
-
         row->addSpacing(12);
 
         auto *syncLabel = new QLabel(obs_module_text("SyncOffset"));
         syncLabel->setObjectName("SyncOffset");
         syncLabel->setStyleSheet("font-weight: bold;");
         row->addWidget(syncLabel);
-
         row->addSpacing(4);
 
         syncOffsetSpin = new QSpinBox();
@@ -60,16 +54,13 @@ AudioSettings::AudioSettings(QWidget *parent)
         syncOffsetSpin->setSuffix(" ms");
         syncOffsetSpin->setFixedWidth(90);
         row->addWidget(syncOffsetSpin);
-
         row->addStretch();
-
         layout->addLayout(row);
     }
 
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(6);
-
         row->addStretch();
 
         auto *monoLabel = new QLabel(obs_module_text("Mono"));
@@ -78,17 +69,14 @@ AudioSettings::AudioSettings(QWidget *parent)
         row->addWidget(monoLabel);
 
         row->addSpacing(4);
-
         monoCheck = new QCheckBox();
         row->addWidget(monoCheck);
-
         row->addSpacing(12);
 
         auto *balanceLabel = new QLabel(obs_module_text("Balance"));
         balanceLabel->setObjectName("Balance");
         balanceLabel->setStyleSheet("font-weight: bold;");
         row->addWidget(balanceLabel);
-
         row->addSpacing(4);
 
         auto *leftLabel = new QLabel(obs_module_text("Left"));
@@ -102,56 +90,45 @@ AudioSettings::AudioSettings(QWidget *parent)
         balanceSlider->setFixedWidth(120);
         balanceSlider->setSingleStep(1);
         balanceSlider->setPageStep(10);
-
         balanceSlider->installEventFilter(this);
-
         row->addWidget(balanceSlider);
-
 
         auto *rightLabel = new QLabel(obs_module_text("Right"));
         rightLabel->setObjectName("Right");
         rightLabel->setStyleSheet("font-weight: bold;");
         row->addWidget(rightLabel);
-
         row->addStretch();
-
         layout->addLayout(row);
     }
 
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(6);
-
         row->addStretch();
 
         auto *monitorLabel = new QLabel(obs_module_text("AudioMonitoring"));
         monitorLabel->setObjectName("AudioMonitoring");
         monitorLabel->setStyleSheet("font-weight: bold;");
         row->addWidget(monitorLabel);
-
         row->addSpacing(4);
 
         monitorCheck = new QCheckBox();
         monitorCheck->setText(obs_module_text("Enable"));
         monitorCheck->setObjectName("AudioMonitoring");
         row->addWidget(monitorCheck);
-
         row->addStretch();
-
         layout->addLayout(row);
     }
 
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(6);
-
         row->addStretch();
 
         auto *tracksLabel = new QLabel(obs_module_text("Tracks"));
         tracksLabel->setObjectName("Tracks");
         tracksLabel->setStyleSheet("font-weight: bold;");
         row->addWidget(tracksLabel);
-
         row->addSpacing(4);
 
         for (int i = 0; i < 6; ++i) {
@@ -163,24 +140,20 @@ AudioSettings::AudioSettings(QWidget *parent)
             row->addWidget(cb);
             row->addSpacing(3);
         }
-
         row->addStretch();
 
         layout->addLayout(row);
     }
-
     connect(hideInMixerButton, &QPushButton::clicked,
             this, [this]() { emit settingsChanged("UndoAudioHidden"); });
 
     connect(syncOffsetSpin, qOverload<int>(&QSpinBox::valueChanged),
             this, [this](int) { emit settingsChanged("UndoSyncOffset"); });
-
     connect(monoCheck, &QCheckBox::stateChanged,
             this, [this](int) { emit settingsChanged("UndoMono"); });
 
     connect(balanceSlider, &QSlider::valueChanged,
             this, [this](int) { emit settingsChanged("UndoBalance"); });
-
     connect(monitorCheck, &QCheckBox::stateChanged,
             this, [this](int) { emit settingsChanged("UndoMonitoring"); });
 
@@ -190,12 +163,10 @@ AudioSettings::AudioSettings(QWidget *parent)
     }
 }
 
-
 static bool is_source_in_preview(obs_source_t *src)
 {
     if (!obs_frontend_preview_program_mode_active())
         return false;
-
     const char *uuid = obs_source_get_uuid(src);
     if (!uuid || !*uuid)
         return false;
@@ -203,7 +174,6 @@ static bool is_source_in_preview(obs_source_t *src)
     obs_source_t *previewSrc = obs_frontend_get_current_preview_scene();
     if (!previewSrc)
         return false;
-
     struct Search { const char *uuid; bool found; } search{uuid, false};
 
     auto enumItem = [](obs_scene_t *, obs_sceneitem_t *item,
@@ -229,7 +199,6 @@ static bool is_source_in_preview(obs_source_t *src)
     obs_scene_t *previewScene = obs_scene_from_source(previewSrc);
     if (previewScene)
         obs_scene_enum_items(previewScene, enumItem, &search);
-
     obs_source_release(previewSrc);
     return search.found;
 }
@@ -238,7 +207,6 @@ void AudioSettings::refreshMixerState(obs_source_t *src)
 {
     if (!hideInMixerButton)
         return;
-
     bool hidden = false, pinned = false, unassigned = false;
     bool active = false, previewed = false;
 
@@ -252,7 +220,6 @@ void AudioSettings::refreshMixerState(obs_source_t *src)
         active     = obs_source_active(src) && obs_source_audio_active(src);
         previewed  = is_source_in_preview(src);
     }
-
     const char *state = "MixerState.Active";
     const char *cls   = "";
 
@@ -274,13 +241,12 @@ void AudioSettings::refreshMixerState(obs_source_t *src)
             cls   = "volume-inactive";
         }
     }
-
     hideInMixerButton->setText(obs_module_text(state));
     hideInMixerButton->setChecked(hidden);
 
     QColor bg, fg;
-    const editorui::MixerStateStyle th =
-        editorui::GetThemeMixerStateStyle(cls);
+    const workflowui::MixerStateStyle th =
+        workflowui::GetThemeMixerStateStyle(cls);
     if (th.found) {
         bg = th.bg;
         fg = th.fg;
@@ -315,7 +281,6 @@ void AudioSettings::loadFromSource(obs_source_t *src)
 {
     if (!src)
         return;
-
     refreshMixerState(src);
 
     {
@@ -334,7 +299,6 @@ void AudioSettings::loadFromSource(obs_source_t *src)
         int uiBal = int((bal - 0.5f) * 200.0f);
         balanceSlider->setValue(uiBal);
     }
-
     monitorCheck->setChecked(obs_source_get_monitoring_enabled(src));
 
     {
@@ -350,7 +314,6 @@ void AudioSettings::saveToSource(obs_source_t *src)
 {
     if (!src)
         return;
-
     {
         bool hidden = hideInMixerButton->isChecked();
 
@@ -363,7 +326,6 @@ void AudioSettings::saveToSource(obs_source_t *src)
         int64_t ns = int64_t(syncOffsetSpin->value()) * 1000000;
         obs_source_set_sync_offset(src, ns);
     }
-
     {
         uint32_t flags = obs_source_get_flags(src);
         bool mono = monoCheck->isChecked();
@@ -372,7 +334,6 @@ void AudioSettings::saveToSource(obs_source_t *src)
             flags |= OBS_SOURCE_FLAG_FORCE_MONO;
         else
             flags &= ~OBS_SOURCE_FLAG_FORCE_MONO;
-
         obs_source_set_flags(src, flags);
     }
 
@@ -380,7 +341,6 @@ void AudioSettings::saveToSource(obs_source_t *src)
         float bal = (float(balanceSlider->value()) / 200.0f) + 0.5f;
         obs_source_set_balance_value(src, bal);
     }
-
     obs_source_set_monitoring_enabled(src, monitorCheck->isChecked());
 
     {
@@ -400,6 +360,5 @@ bool AudioSettings::eventFilter(QObject *obj, QEvent *event)
         emit settingsChanged("UndoBalance");
         return true;
     }
-
     return Box::eventFilter(obj, event);
 }

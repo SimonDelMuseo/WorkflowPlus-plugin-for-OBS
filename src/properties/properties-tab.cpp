@@ -1,11 +1,12 @@
 #include "properties-tab.hpp"
-#include "editor-model.hpp"
+#include "workflow-model.hpp"
 
 extern "C" {
 #include <obs.h>
 #include <obs-properties.h>
 #include <obs-frontend-api.h>
 }
+
 #include <obs-module.h>
 
 #include <QVBoxLayout>
@@ -23,7 +24,7 @@ extern "C" {
 #include <string>
 
 #include "properties-view.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 
 static obs_properties_t *ReloadSourceProperties(void *obj)
 {
@@ -34,7 +35,6 @@ static void refreshPropertiesViewsFor(obs_source_t *target, bool skipFocused = f
 {
     if (!target)
         return;
-
     QWidget *focus = QApplication::focusWidget();
 
     for (OBSPropertiesView *view : AllPropertyViews()) {
@@ -52,7 +52,6 @@ static void properties_undo_cb(const char *data)
     obs_data_t *settings = obs_data_create_from_json(data);
     if (!settings)
         return;
-
     const char *uuid = obs_data_get_string(settings, "undo_uuid");
     obs_source_t *source = (uuid && *uuid) ? obs_get_source_by_uuid(uuid) : nullptr;
 
@@ -64,8 +63,7 @@ static void properties_undo_cb(const char *data)
     }
 
     obs_data_release(settings);
-
-    if (EditorModel *m = EditorModel::instanceForUndo())
+    if (WorkflowModel *m = WorkflowModel::instanceForUndo())
         m->modelUpdated();
 }
 
@@ -77,7 +75,6 @@ static void UpdateSourceProperties(void *obj, obs_data_t *old_settings, obs_data
 
     obs_data_set_string(old_settings, "undo_uuid", obs_source_get_uuid(source));
     obs_data_set_string(new_settings, "undo_uuid", obs_source_get_uuid(source));
-
     const char *undo_data = obs_data_get_json(old_settings);
     const char *redo_data = obs_data_get_json(new_settings);
 
@@ -85,7 +82,6 @@ static void UpdateSourceProperties(void *obj, obs_data_t *old_settings, obs_data
         blog(LOG_INFO, "[Workflow+][undo] REG-PROP '%s' old=%s",
              obs_source_get_name(source),
              old_settings ? "pre-cambio(BUENA)" : "NULO(basura)");
-
         QString label = QString(obs_module_text("UndoSourceProperties"))
                             .arg(QString::fromUtf8(obs_source_get_name(source)));
 
@@ -93,9 +89,7 @@ static void UpdateSourceProperties(void *obj, obs_data_t *old_settings, obs_data
                                           properties_undo_cb, properties_undo_cb,
                                           undo_data, redo_data, false);
     }
-
     obs_source_update(source, new_settings);
-
     refreshPropertiesViewsFor(source, true);
 }
 
@@ -110,13 +104,13 @@ protected:
     {
         QWidget::paintEvent(event);
         QPainter p(this);
-        p.setPen(QPen(editorui::GetPanelLineColor(), 1));
+        p.setPen(QPen(workflowui::GetPanelLineColor(), 1));
         p.drawLine(0, 0, width(), 0);
     }
 };
 }
 
-PropertiesTab::PropertiesTab(EditorModel *model, QWidget *parent)
+PropertiesTab::PropertiesTab(WorkflowModel *model, QWidget *parent)
     : QWidget(parent)
     , model(model)
 {
@@ -150,13 +144,11 @@ PropertiesTab::PropertiesTab(EditorModel *model, QWidget *parent)
 
     resetFooter->hide();
     outerLayout->addWidget(resetFooter);
-
     connect(resetBtn, &QPushButton::clicked,
             this, &PropertiesTab::resetToDefaults);
 
-    connect(model, &EditorModel::modelUpdated,
+    connect(model, &WorkflowModel::modelUpdated,
             this, &PropertiesTab::refreshUI);
-
     refreshUI();
 }
 
@@ -175,13 +167,11 @@ void PropertiesTab::showNoSourceMessage()
             w->deleteLater();
         delete item;
     }
-
 }
 
 void PropertiesTab::refreshUI()
 {
     obs_source_t *source = model->selectedSource();
-
     if (resetFooter)
         resetFooter->setVisible(source != nullptr);
 
@@ -200,7 +190,6 @@ void PropertiesTab::refreshUI()
 void PropertiesTab::buildPropertiesUI(obs_source_t *source)
 {
     stopContentAnims();
-
     OBSPropertiesView *oldView = propertiesUI;
 
     if (oldView) {
@@ -220,7 +209,6 @@ void PropertiesTab::buildPropertiesUI(obs_source_t *source)
         showNoSourceMessage();
         return;
     }
-
     obs_data_t *settings = obs_source_get_settings(source);
 
     propertiesUI = new OBSPropertiesView(
@@ -231,11 +219,8 @@ void PropertiesTab::buildPropertiesUI(obs_source_t *source)
         nullptr,
         0
     );
-
     obs_data_release(settings);
-
     propertiesUI->setMinimumHeight(150);
-
     mainLayout->addWidget(propertiesUI);
 
     if (width() > 0 && isVisible()) {
@@ -274,7 +259,6 @@ void PropertiesTab::animateReveal()
     propertiesUI->setGeometry(0, 0, g.width(), 0);
     propertiesUI->raise();
     propertiesUI->show();
-
     setMask(QRegion(rect()));
 
     auto *a = new QPropertyAnimation(propertiesUI, "geometry", this);
@@ -299,7 +283,6 @@ void PropertiesTab::animatePushOut(QWidget *oldView)
 {
     const QRect gNew = propertiesUI->geometry();
     const QRect gOld = oldView->geometry();
-
     mainLayout->removeWidget(propertiesUI);
     propertiesUI->setGeometry(gNew);
 
@@ -308,7 +291,6 @@ void PropertiesTab::animatePushOut(QWidget *oldView)
     oldView->raise();
     oldView->show();
     outgoingView = oldView;
-
     setMask(QRegion(rect()));
 
     auto *animOld = new QPropertyAnimation(oldView, "pos", this);
@@ -358,7 +340,6 @@ void PropertiesTab::resetToDefaults()
     obs_data_set_string(settings, "undo_uuid", obs_source_get_uuid(source));
     const char *json = obs_data_get_json(settings);
     std::string undo_data = json ? json : "";
-
     obs_data_clear(settings);
     obs_source_update(source, nullptr);
 
@@ -370,7 +351,6 @@ void PropertiesTab::resetToDefaults()
     if (!undo_data.empty() && undo_data != redo_data) {
         blog(LOG_INFO, "[Workflow+][undo] REG-RESET '%s'",
              obs_source_get_name(source));
-
         QString label = QString(obs_module_text("UndoResetProperties"))
                             .arg(QString::fromUtf8(obs_source_get_name(source)));
 
@@ -382,7 +362,6 @@ void PropertiesTab::resetToDefaults()
 
     refreshPropertiesViewsFor(source);
     obs_source_update_properties(source);
-
     if (model)
         model->modelUpdated();
 }

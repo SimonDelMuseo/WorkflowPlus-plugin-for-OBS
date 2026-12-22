@@ -8,7 +8,6 @@ class CopyPasteBox : public QWidget
     Q_OBJECT
 public:
     explicit CopyPasteBox(QWidget *parent = nullptr);
-
     void setStatesEnabled(bool copy, bool paste, bool reset);
 
 signals:

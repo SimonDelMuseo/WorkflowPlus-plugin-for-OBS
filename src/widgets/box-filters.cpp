@@ -1,5 +1,5 @@
 #include "box-filters.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 #include <QPainter>
 #include <QStyleOption>
 
@@ -16,11 +16,9 @@ void BoxFilters::paintEvent(QPaintEvent *event)
 
     QStyleOption opt;
     opt.initFrom(this);
-
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
-
-    const editorui::BoxBorder b = editorui::GetThemeBoxBorder();
+    const workflowui::BoxBorder b = workflowui::GetThemeBoxBorder();
 
     const int margin = qMax(1, b.width);
     const QRect r = rect().adjusted(margin, margin, -margin, -margin);

@@ -1,6 +1,6 @@
 #include "transitions.hpp"
 #include "src/widgets/box.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -23,7 +23,7 @@
 #include <obs-frontend-api.h>
 #include <obs-module.h>
 
-#include "editor-model.hpp"
+#include "workflow-model.hpp"
 
 static obs_data_t *captureTransitions(obs_sceneitem_t *item);
 static void pushTransitionsUndo(const char *nameKey, obs_sceneitem_t *item,
@@ -31,7 +31,7 @@ static void pushTransitionsUndo(const char *nameKey, obs_sceneitem_t *item,
 
 static const int TRANSITION_LABEL_WIDTH = 60;
 
-Transitions::Transitions(EditorModel *model, QWidget *parent)
+Transitions::Transitions(WorkflowModel *model, QWidget *parent)
     : QWidget(parent)
     , model(model)
 {
@@ -48,12 +48,11 @@ Transitions::Transitions(EditorModel *model, QWidget *parent)
     auto *mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->addWidget(box);
-
     updateShowLabel();
     updateHideLabel();
 
     if (model) {
-        QObject::connect(model, &EditorModel::modelUpdated,
+        QObject::connect(model, &WorkflowModel::modelUpdated,
                          this, [this]() {
             updateShowLabel();
             updateHideLabel();
@@ -69,10 +68,8 @@ Transitions::Transitions(EditorModel *model, QWidget *parent)
             this, &Transitions::refreshControlStates);
     connect(btnPasteHide, &QPushButton::clicked,
             this, &Transitions::refreshControlStates);
-
     refreshControlStates();
 }
-
 
 void Transitions::buildShowTransition(Box *box)
 {
@@ -83,11 +80,10 @@ void Transitions::buildShowTransition(Box *box)
     hLineShow->setContentsMargins(0, 0, 0, 0);
     hLineShow->setSpacing(10);
     hLineShow->setAlignment(Qt::AlignCenter);
-
     auto *showLabel = new QLabel(QString("<b>%1</b>").arg(obs_module_text("ShowTransition")), lineShow);
     showLabel->setFixedWidth(TRANSITION_LABEL_WIDTH);
-    showLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);    
-    
+    showLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+
     auto *selectorShow = new QWidget(lineShow);
     auto *hShow = new QHBoxLayout(selectorShow);
     hShow->setContentsMargins(0, 0, 0, 0);
@@ -105,11 +101,11 @@ void Transitions::buildShowTransition(Box *box)
 
     btnConfig = new QPushButton(lineShow);
     btnConfig->setFixedSize(26, 26);
-    btnConfig->setObjectName("sourcePropertiesButton");    
+    btnConfig->setObjectName("sourcePropertiesButton");
     btnConfig->setIconSize(QSize(18, 18));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnConfig,
-        editorui::GetIconPath("Properties.svg").c_str()
+        workflowui::GetIconPath("Properties.svg").c_str()
     );
 
     timeSpin = new QSpinBox(lineShow);
@@ -131,18 +127,18 @@ void Transitions::buildShowTransition(Box *box)
     btnCopy->setFixedSize(26, 26);
     btnCopy->setObjectName("copyButton");
     btnCopy->setIconSize(QSize(18, 18));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnCopy,
-        editorui::GetIconPath("Copy.svg").c_str()
+        workflowui::GetIconPath("Copy.svg").c_str()
     );
 
     btnPaste = new QPushButton(lineShow);
     btnPaste->setFixedSize(26, 26);
     btnPaste->setObjectName("pasteButton");
     btnPaste->setIconSize(QSize(18, 18));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnPaste,
-        editorui::GetIconPath("Paste.svg").c_str()
+        workflowui::GetIconPath("Paste.svg").c_str()
     );
 
     hLineShow->addWidget(showLabel);
@@ -154,7 +150,6 @@ void Transitions::buildShowTransition(Box *box)
 
     if (v)
         v->addWidget(lineShow);
-
     QObject::connect(btnCopy, &QPushButton::clicked, this, [this]() {
         if (!model)
             return;
@@ -162,7 +157,6 @@ void Transitions::buildShowTransition(Box *box)
         obs_sceneitem_t *item = model->selectedItem();
         if (!item)
             return;
-
         obs_data_t *data = obs_data_create();
 
         obs_source_t *tr = obs_sceneitem_get_transition(item, true);
@@ -176,20 +170,17 @@ void Transitions::buildShowTransition(Box *box)
         } else {
             obs_data_set_string(data, "transition_id", "");
         }
-
         uint32_t dur = obs_sceneitem_get_transition_duration(item, true);
         obs_data_set_int(data, "transition_duration", dur);
 
         if (model->clipboardTransition)
             obs_data_release(model->clipboardTransition);
-
         model->clipboardTransition = data;
     });
 
     QObject::connect(btnPaste, &QPushButton::clicked, this, [this]() {
         if (!model)
             return;
-
         obs_sceneitem_t *item = model->selectedItem();
         if (!item)
             return;
@@ -197,9 +188,7 @@ void Transitions::buildShowTransition(Box *box)
         obs_data_t *data = model->clipboardTransition;
         if (!data)
             return;
-
         obs_data_t *before = captureTransitions(item);
-
         QString id = obs_data_get_string(data, "transition_id");
         obs_source_t *transition = nullptr;
 
@@ -210,15 +199,12 @@ void Transitions::buildShowTransition(Box *box)
                                                 settings);
             obs_data_release(settings);
         }
-
         obs_sceneitem_set_transition(item, true, transition);
-
         if (transition)
             obs_source_release(transition);
 
         uint32_t dur = (uint32_t)obs_data_get_int(data, "transition_duration");
         obs_sceneitem_set_transition_duration(item, true, dur);
-
         updateShowLabel();
         updateHideLabel();
 
@@ -227,7 +213,6 @@ void Transitions::buildShowTransition(Box *box)
         obs_data_release(before);
         obs_data_release(after);
     });
-
 }
 
 void Transitions::buildHideTransition(Box *box)
@@ -239,7 +224,6 @@ void Transitions::buildHideTransition(Box *box)
     hLineHide->setContentsMargins(0, 0, 0, 0);
     hLineHide->setSpacing(10);
     hLineHide->setAlignment(Qt::AlignCenter);
-
     auto *hideLabelTitle = new QLabel(QString("<b>%1</b>").arg(obs_module_text("HideTransition")), lineHide);
     hideLabelTitle->setFixedWidth(TRANSITION_LABEL_WIDTH);
     hideLabelTitle->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -263,11 +247,11 @@ void Transitions::buildHideTransition(Box *box)
     btnConfigHide->setFixedSize(26, 26);
     btnConfigHide->setObjectName("sourcePropertiesButton");
     btnConfigHide->setIconSize(QSize(18, 18));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnConfigHide,
-        editorui::GetIconPath("Properties.svg").c_str()
+        workflowui::GetIconPath("Properties.svg").c_str()
     );
-    
+
     timeSpinHide = new QSpinBox(lineHide);
     timeSpinHide->setRange(0, 10000);
     timeSpinHide->setSingleStep(50);
@@ -287,18 +271,18 @@ void Transitions::buildHideTransition(Box *box)
     btnCopyHide->setFixedSize(26, 26);
     btnCopyHide->setObjectName("copyButton");
     btnCopyHide->setIconSize(QSize(18, 18));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnCopyHide,
-        editorui::GetIconPath("Copy.svg").c_str()
+        workflowui::GetIconPath("Copy.svg").c_str()
     );
 
     btnPasteHide = new QPushButton(lineHide);
     btnPasteHide->setFixedSize(26, 26);
     btnPasteHide->setObjectName("pasteButton");
     btnPasteHide->setIconSize(QSize(18, 18));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnPasteHide,
-        editorui::GetIconPath("Paste.svg").c_str()
+        workflowui::GetIconPath("Paste.svg").c_str()
     );
 
     hLineHide->addWidget(hideLabelTitle);
@@ -310,7 +294,6 @@ void Transitions::buildHideTransition(Box *box)
 
     if (v)
         v->addWidget(lineHide);
-
     QObject::connect(btnCopyHide, &QPushButton::clicked, this, [this]() {
         if (!model)
             return;
@@ -318,7 +301,6 @@ void Transitions::buildHideTransition(Box *box)
         obs_sceneitem_t *item = model->selectedItem();
         if (!item)
             return;
-
         obs_data_t *data = obs_data_create();
 
         obs_source_t *tr = obs_sceneitem_get_transition(item, false);
@@ -332,20 +314,17 @@ void Transitions::buildHideTransition(Box *box)
         } else {
             obs_data_set_string(data, "transition_id", "");
         }
-
         uint32_t dur = obs_sceneitem_get_transition_duration(item, false);
         obs_data_set_int(data, "transition_duration", dur);
 
         if (model->clipboardTransition)
             obs_data_release(model->clipboardTransition);
-
         model->clipboardTransition = data;
     });
 
     QObject::connect(btnPasteHide, &QPushButton::clicked, this, [this]() {
         if (!model)
             return;
-
         obs_sceneitem_t *item = model->selectedItem();
         if (!item)
             return;
@@ -353,9 +332,7 @@ void Transitions::buildHideTransition(Box *box)
         obs_data_t *data = model->clipboardTransition;
         if (!data)
             return;
-
         obs_data_t *before = captureTransitions(item);
-
         QString id = obs_data_get_string(data, "transition_id");
         obs_source_t *transition = nullptr;
 
@@ -366,15 +343,12 @@ void Transitions::buildHideTransition(Box *box)
                                                 settings);
             obs_data_release(settings);
         }
-
         obs_sceneitem_set_transition(item, false, transition);
-
         if (transition)
             obs_source_release(transition);
 
         uint32_t dur = (uint32_t)obs_data_get_int(data, "transition_duration");
         obs_sceneitem_set_transition_duration(item, false, dur);
-
         updateShowLabel();
         updateHideLabel();
 
@@ -383,8 +357,6 @@ void Transitions::buildHideTransition(Box *box)
         obs_data_release(before);
         obs_data_release(after);
     });
-
-            
 }
 
 static void storeTransition(obs_data_t *d, const char *prefix,
@@ -398,7 +370,6 @@ static void storeTransition(obs_data_t *d, const char *prefix,
         obs_data_set_string(d, key, "");
         return;
     }
-
     snprintf(key, sizeof(key), "%s_id", prefix);
     obs_data_set_string(d, key, obs_source_get_id(tr));
 
@@ -408,7 +379,6 @@ static void storeTransition(obs_data_t *d, const char *prefix,
         obs_data_set_obj(d, key, settings);
         obs_data_release(settings);
     }
-
     snprintf(key, sizeof(key), "%s_dur", prefix);
     obs_data_set_int(d, key, obs_sceneitem_get_transition_duration(item, show));
 }
@@ -431,7 +401,6 @@ static void applyTransition(obs_data_t *d, const char *prefix,
                             obs_sceneitem_t *item, bool show)
 {
     char key[64];
-
     snprintf(key, sizeof(key), "%s_id", prefix);
     const char *id = obs_data_get_string(d, key);
 
@@ -448,16 +417,13 @@ static void applyTransition(obs_data_t *d, const char *prefix,
 
     obs_source_t *transition = obs_source_create_private(id, id, settings);
     obs_data_release(settings);
-
     if (!transition)
         return;
-
     obs_sceneitem_set_transition(item, show, transition);
 
     snprintf(key, sizeof(key), "%s_dur", prefix);
     obs_sceneitem_set_transition_duration(item, show,
                                           (uint32_t)obs_data_get_int(d, key));
-
     obs_source_release(transition);
 }
 
@@ -466,7 +432,6 @@ static void transitions_undo_cb(const char *data)
     obs_data_t *d = obs_data_create_from_json(data);
     if (!d)
         return;
-
     const char *uuid = obs_data_get_string(d, "scene_uuid");
     int64_t itemId = obs_data_get_int(d, "item_id");
 
@@ -479,12 +444,11 @@ static void transitions_undo_cb(const char *data)
         applyTransition(d, "show", item, true);
         applyTransition(d, "hide", item, false);
     }
-
     if (sceneSrc)
         obs_source_release(sceneSrc);
     obs_data_release(d);
 
-    if (EditorModel *m = EditorModel::instanceForUndo()) {
+    if (WorkflowModel *m = WorkflowModel::instanceForUndo()) {
         m->refreshItemCaches();
         m->modelUpdated();
     }
@@ -495,7 +459,6 @@ static void pushTransitionsUndo(const char *nameKey, obs_sceneitem_t *item,
 {
     const char *b = obs_data_get_json(before);
     const char *a = obs_data_get_json(after);
-
     if (!b || !a || strcmp(b, a) == 0)
         return;
 
@@ -509,18 +472,14 @@ void Transitions::connectShowTransition()
     QObject::connect(labelShow, qOverload<int>(&QComboBox::currentIndexChanged),
                      this,
                      [this](int index) {
-
         if (!model)
             return;
-
         obs_sceneitem_t *item = model->selectedItem();
         if (!item)
             return;
 
         obs_data_t *before = captureTransitions(item);
-
         QString id = labelShow->itemData(index).toString();
-
         if (id.isEmpty()) {
             obs_sceneitem_set_transition(item, true, nullptr);
 
@@ -533,7 +492,6 @@ void Transitions::connectShowTransition()
             pushTransitionsUndo("UndoShowTransition", item, before, after);
             obs_data_release(before);
             obs_data_release(after);
-
             emit model->modelUpdated();
             return;
         }
@@ -547,7 +505,6 @@ void Transitions::connectShowTransition()
 
         if (!transition)
             return;
-
         obs_sceneitem_set_transition(item, true, transition);
         obs_source_release(transition);
 
@@ -555,7 +512,6 @@ void Transitions::connectShowTransition()
         pushTransitionsUndo("UndoShowTransition", item, before, after);
         obs_data_release(before);
         obs_data_release(after);
-
         emit model->modelUpdated();
 
         if (timeSpin) {
@@ -570,18 +526,14 @@ void Transitions::connectHideTransition()
     QObject::connect(labelHide, qOverload<int>(&QComboBox::currentIndexChanged),
                      this,
                      [this](int index) {
-
         if (!model)
             return;
-
         obs_sceneitem_t *item = model->selectedItem();
         if (!item)
             return;
 
         obs_data_t *before = captureTransitions(item);
-
         QString id = labelHide->itemData(index).toString();
-
         if (id.isEmpty()) {
             obs_sceneitem_set_transition(item, false, nullptr);
 
@@ -594,7 +546,6 @@ void Transitions::connectHideTransition()
             pushTransitionsUndo("UndoHideTransition", item, before, after);
             obs_data_release(before);
             obs_data_release(after);
-
             emit model->modelUpdated();
             return;
         }
@@ -608,7 +559,6 @@ void Transitions::connectHideTransition()
 
         if (!transition)
             return;
-
         obs_sceneitem_set_transition(item, false, transition);
         obs_source_release(transition);
 
@@ -616,7 +566,6 @@ void Transitions::connectHideTransition()
         pushTransitionsUndo("UndoHideTransition", item, before, after);
         obs_data_release(before);
         obs_data_release(after);
-
         emit model->modelUpdated();
 
         if (timeSpinHide) {
@@ -629,14 +578,12 @@ void Transitions::connectHideTransition()
 void Transitions::connectConfigButton()
 {
     QObject::connect(btnConfig, &QPushButton::clicked, this, [this]() {
-
         if (!model)
             return;
 
         obs_sceneitem_t *item = model->selectedItem();
         if (!item)
             return;
-
         obs_source_t *transition = obs_sceneitem_get_transition(item, true);
         if (!transition)
             return;
@@ -644,10 +591,8 @@ void Transitions::connectConfigButton()
         obs_frontend_open_source_properties(transition);
     });
 QObject::connect(btnConfigHide, &QPushButton::clicked, this, [this]() {
-
     if (!model)
         return;
-
     obs_sceneitem_t *item = model->selectedItem();
     if (!item)
         return;
@@ -655,10 +600,8 @@ QObject::connect(btnConfigHide, &QPushButton::clicked, this, [this]() {
     obs_source_t *transition = obs_sceneitem_get_transition(item, false);
     if (!transition)
         return;
-
     obs_frontend_open_source_properties(transition);
 });
-
 }
 
 void Transitions::connectTimeControl()
@@ -671,7 +614,6 @@ void Transitions::connectTimeControl()
                      [this](int value) {
         if (!model)
             return;
-
         obs_sceneitem_t *item = model->selectedItem();
         if (!item)
             return;
@@ -679,9 +621,7 @@ void Transitions::connectTimeControl()
         uint32_t old = obs_sceneitem_get_transition_duration(item, true);
         if (old == (uint32_t)value)
             return;
-
         obs_sceneitem_set_transition_duration(item, true, (uint32_t)value);
-
         if (m_applyingTransition)
             return;
 
@@ -700,7 +640,6 @@ void Transitions::connectTimeControlHide()
                      [this](int value) {
         if (!model)
             return;
-
         obs_sceneitem_t *item = model->selectedItem();
         if (!item)
             return;
@@ -708,9 +647,7 @@ void Transitions::connectTimeControlHide()
         uint32_t old = obs_sceneitem_get_transition_duration(item, false);
         if (old == (uint32_t)value)
             return;
-
         obs_sceneitem_set_transition_duration(item, false, (uint32_t)value);
-
         if (m_applyingTransition)
             return;
 
@@ -723,16 +660,12 @@ void Transitions::updateShowLabel(const QString &)
 {
     if (!model || !labelShow)
         return;
-
     if (labelShow->view()->isVisible())
-        return;    
-
+        return;
     QSignalBlocker blocker(labelShow);
 
     labelShow->clear();
     labelShow->addItem(obs_module_text("None"), "");
-
-
     size_t idx = 0;
     const char *tid = nullptr;
 
@@ -749,7 +682,6 @@ void Transitions::updateShowLabel(const QString &)
             timeSpin->setValue(300);
         return;
     }
-
     obs_source_t *current = obs_sceneitem_get_transition(item, true);
     if (!current) {
         labelShow->setCurrentIndex(0);
@@ -764,7 +696,6 @@ void Transitions::updateShowLabel(const QString &)
     }
 
     const char *id = obs_source_get_unversioned_id(current);
-
     int index = labelShow->findData(QString::fromUtf8(id));
     if (index >= 0)
         labelShow->setCurrentIndex(index);
@@ -776,20 +707,17 @@ void Transitions::updateShowLabel(const QString &)
         timeSpin->setValue((int)duration);
     }
 }
+
 void Transitions::updateHideLabel(const QString &)
 {
     if (!model || !labelHide)
         return;
-
     if (labelHide->view()->isVisible())
         return;
-
     QSignalBlocker blocker(labelHide);
 
     labelHide->clear();
     labelHide->addItem(obs_module_text("None"), "");
-
-
     size_t idx = 0;
     const char *tid = nullptr;
 
@@ -806,7 +734,6 @@ void Transitions::updateHideLabel(const QString &)
             timeSpinHide->setValue(300);
         return;
     }
-
     obs_source_t *current = obs_sceneitem_get_transition(item, false);
     if (!current) {
         labelHide->setCurrentIndex(0);
@@ -821,7 +748,6 @@ void Transitions::updateHideLabel(const QString &)
     }
 
     const char *id = obs_source_get_unversioned_id(current);
-
     int index = labelHide->findData(QString::fromUtf8(id));
     if (index >= 0)
         labelHide->setCurrentIndex(index);
@@ -842,7 +768,6 @@ void Transitions::refreshControlStates()
         labelShow ? labelShow->currentData().toString() : QString();
     const QString hideId =
         labelHide ? labelHide->currentData().toString() : QString();
-
     const bool showNone = showId.isEmpty();
     const bool hideNone = hideId.isEmpty();
 
@@ -879,5 +804,3 @@ void Transitions::refreshControlStates()
     if (btnPasteHide)
         btnPasteHide->setEnabled(hasItem && hasBuffer);
 }
-
-

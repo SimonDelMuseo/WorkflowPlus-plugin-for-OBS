@@ -4,23 +4,19 @@
 
 class QPushButton;
 class Box;
-class EditorModel;
+class WorkflowModel;
 
 class CopyPaste : public QWidget
 {
     Q_OBJECT
-
 public:
     explicit CopyPaste(QWidget *parent = nullptr);
-
-    void setModel(EditorModel *m) { model = m; }
+    void setModel(WorkflowModel *m) { model = m; }
 
     bool hasClipboard() const;
-
     void refreshStates();
-
 private:
-    EditorModel *model = nullptr;
+    WorkflowModel *model = nullptr;
 
     QPushButton *btnCopy = nullptr;
     QPushButton *btnPasteRef = nullptr;

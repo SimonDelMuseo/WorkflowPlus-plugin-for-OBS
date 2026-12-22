@@ -1,6 +1,6 @@
 #include "transform-tab.hpp"
-#include "editor-model.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-model.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include "copypaste.hpp"
 #include "quick.hpp"
@@ -54,7 +54,7 @@ static vec2 getAlignmentConversion(uint32_t alignment)
     return ratio;
 }
 
-TransformTab::TransformTab(EditorModel *model, QWidget *parent)
+TransformTab::TransformTab(WorkflowModel *model, QWidget *parent)
     : QWidget(parent)
     , model(model)
 {
@@ -64,7 +64,6 @@ TransformTab::TransformTab(EditorModel *model, QWidget *parent)
     auto *scrollArea = new QScrollArea(this);
     scrollArea->setWidgetResizable(true);
     scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-
     auto *scrollWidget = new QWidget(scrollArea);
     auto *layout = new QVBoxLayout(scrollWidget);
 
@@ -77,52 +76,42 @@ TransformTab::TransformTab(EditorModel *model, QWidget *parent)
     layout->addWidget(quickBox);
     layout->addWidget(alignmentBox);
     layout->addWidget(editBox);
-
     layout->addStretch();
-
     scrollArea->setWidget(scrollWidget);
     outerLayout->addWidget(scrollArea);
 
         connect(copyPasteBox, &CopyPasteBox::copyTransform,
                 this, [this](){ this->model->copyTransform(); });
-
         connect(copyPasteBox, &CopyPasteBox::pasteTransform,
                 this, [this](){ this->model->pasteTransform(); });
 
         connect(copyPasteBox, &CopyPasteBox::resetTransform,
                 this, [this](){ this->model->resetTransform(); });
-
     connect(quickBox, &QuickBox::flipHorizontal,
-            model, &EditorModel::flipHorizontal);
+            model, &WorkflowModel::flipHorizontal);
 
     connect(quickBox, &QuickBox::flipVertical,
-            model, &EditorModel::flipVertical);
-
+            model, &WorkflowModel::flipVertical);
     connect(quickBox, &QuickBox::rotate90CW,
-            model, &EditorModel::rotate90CW);
+            model, &WorkflowModel::rotate90CW);
 
     connect(quickBox, &QuickBox::rotate90CCW,
-            model, &EditorModel::rotate90CCW);
-
+            model, &WorkflowModel::rotate90CCW);
     connect(quickBox, &QuickBox::rotate180,
-            model, &EditorModel::rotate180);
+            model, &WorkflowModel::rotate180);
 
     connect(alignmentBox, &AlignmentBox::fitToScreen,
-            model, &EditorModel::fitToScreen);
-
+            model, &WorkflowModel::fitToScreen);
     connect(alignmentBox, &AlignmentBox::stretchToScreen,
-            model, &EditorModel::stretchToScreen);
+            model, &WorkflowModel::stretchToScreen);
 
     connect(alignmentBox, &AlignmentBox::centerToScreen,
-            model, &EditorModel::centerToScreen);
-
+            model, &WorkflowModel::centerToScreen);
     connect(alignmentBox, &AlignmentBox::centerVertical,
-            model, &EditorModel::centerVertical);
+            model, &WorkflowModel::centerVertical);
 
     connect(alignmentBox, &AlignmentBox::centerHorizontal,
-            model, &EditorModel::centerHorizontal);
-
-
+            model, &WorkflowModel::centerHorizontal);
     auto *pos    = editBox->findChild<EditPosition*>();
     auto *bounds = editBox->findChild<EditBounds*>();
     auto *crop   = editBox->findChild<EditCrop*>();
@@ -195,13 +184,11 @@ TransformTab::TransformTab(EditorModel *model, QWidget *parent)
 
             const uint32_t alignment = indexToAlign[index];
             const vec2 flipRatio = getAlignmentConversion(alignment);
-
             obs_transform_info oti;
             obs_sceneitem_get_info2(item, &oti);
 
             obs_sceneitem_crop crop;
             obs_sceneitem_get_crop(item, &crop);
-
             obs_source_t *source = obs_sceneitem_get_source(item);
             const uint32_t sourceWidth  = obs_source_get_width(source);
             const uint32_t sourceHeight = obs_source_get_height(source);
@@ -233,21 +220,18 @@ TransformTab::TransformTab(EditorModel *model, QWidget *parent)
         obs_source_t *source = model->selectedSource();
         if (!source)
             return;
-
         model->editTransform("UndoTransformEdit", [index](obs_sceneitem_t *item){
             obs_transform_info oti;
             obs_sceneitem_get_info2(item, &oti);
 
             const obs_bounds_type lastType = oti.bounds_type;
             const obs_bounds_type newType  = (obs_bounds_type)index;
-
             obs_source_t *src = obs_sceneitem_get_source(item);
             const int width  = (int)obs_source_get_width(src);
             const int height = (int)obs_source_get_height(src);
 
             obs_sceneitem_crop crop;
             obs_sceneitem_get_crop(item, &crop);
-
             if (lastType == OBS_BOUNDS_NONE && newType != OBS_BOUNDS_NONE) {
                 vec2 scale;
                 obs_sceneitem_get_scale(item, &scale);
@@ -265,7 +249,6 @@ TransformTab::TransformTab(EditorModel *model, QWidget *parent)
                 const vec2 currentRatio =
                     getAlignmentConversion(OBS_ALIGN_TOP | OBS_ALIGN_LEFT);
                 const vec2 flipRatio = getAlignmentConversion(oti.alignment);
-
                 const uint32_t widthForFlip  = width  - crop.left - crop.right;
                 const uint32_t heightForFlip = height - crop.top  - crop.bottom;
 
@@ -325,7 +308,6 @@ TransformTab::TransformTab(EditorModel *model, QWidget *parent)
             });
         });
 
-
     connect(crop, &EditCrop::cropLeftChanged,
             model, [model](double v){
         model->editTransform("UndoTransformEdit", [v](obs_sceneitem_t *item){
@@ -366,10 +348,9 @@ TransformTab::TransformTab(EditorModel *model, QWidget *parent)
         });
     });
 
-    connect(model, &EditorModel::modelUpdated,
+    connect(model, &WorkflowModel::modelUpdated,
             this, &TransformTab::refreshUI);
-
-    connect(model, &EditorModel::transformChanged,
+    connect(model, &WorkflowModel::transformChanged,
             this, &TransformTab::refreshUI);
 }
 
@@ -381,7 +362,6 @@ void TransformTab::refreshUI()
     setContainerVisible(quickBox,     hasSource);
     setContainerVisible(alignmentBox, hasSource);
     setContainerVisible(editBox,      hasSource);
-
     if (!hasSource)
         return;
 
@@ -408,39 +388,33 @@ void TransformTab::refreshUI()
             return;
         }
     }
-   
-
     const bool locked = model->isLocked();
 
     QAction *nativePaste =
-        editorui::FindNativeAction("actionPasteTransform");
+        workflowui::FindNativeAction("actionPasteTransform");
     const bool ownBuffer =
         model->clipboardTransition &&
         !obs_data_has_user_value(model->clipboardTransition,
                                  "transition_id");
     const bool hasCopied =
         (nativePaste && nativePaste->isEnabled()) || ownBuffer;
-
     copyPasteBox->setEnabled(true);
     copyPasteBox->setStatesEnabled(true, !locked && hasCopied, !locked);
 
     quickBox->setEnabled(!locked);
     alignmentBox->setEnabled(!locked);
     editBox->setEnabled(!locked);
-
     obs_sceneitem_t *item = model->selectedItem();
     obs_transform_info oti;
     obs_sceneitem_get_info2(item, &oti);
 
     obs_sceneitem_crop crop;
     obs_sceneitem_get_crop(item, &crop);
-
     uint32_t w = obs_source_get_width(model->selectedSource());
     uint32_t h = obs_source_get_height(model->selectedSource());
 
     double scaledW = w * oti.scale.x;
     double scaledH = h * oti.scale.y;
-
     auto *pos     = editBox->findChild<EditPosition*>();
     auto *bounds  = editBox->findChild<EditBounds*>();
     auto *cropBox = editBox->findChild<EditCrop*>();
@@ -455,7 +429,6 @@ void TransformTab::refreshUI()
     bounds->setBoundsSize(oti.bounds.x, oti.bounds.y);
     bounds->setCropToBounds(oti.crop_to_bounds);
     bounds->setAlignment(alignToIndex(oti.bounds_alignment));
-
     cropBox->setCrop(crop.left, crop.top, crop.right, crop.bottom);
 }
 
@@ -466,7 +439,6 @@ void TransformTab::setContainerVisible(QWidget *box, bool wantVisible)
 
     QPropertyAnimation *prev = boxAnims.value(box, nullptr);
     const bool movingHide = prev && prev->endValue().toInt() == 0;
-
     if (wantVisible) {
         if (!box->isHidden() && !movingHide)
             return;
@@ -511,7 +483,6 @@ void TransformTab::startBoxAnim(QWidget *box, int from, int to, bool hideAtEnd)
                     box->hide();
                 box->setMaximumHeight(QWIDGETSIZE_MAX);
             });
-
     boxAnims.insert(box, anim);
     anim->start();
 }

@@ -9,7 +9,6 @@ class QPushButton;
 
 class FiltersHeader : public QFrame {
     Q_OBJECT
-
 public:
     explicit FiltersHeader(QWidget *parent = nullptr);
 
@@ -17,15 +16,11 @@ public:
         Effect,
         Audio
     };
-
     void setActiveCategory(FilterCategory category);
-
     FilterCategory activeCategory() const { return currentCategory; }
 
     void updateAudioButtonState(bool enabled);
-
     void disableAudioCategory();
-
     void setStatesEnabled(bool add, bool remove, bool copy, bool paste,
                           bool effects, bool audio);
 
@@ -41,7 +36,6 @@ signals:
     void visibilityAllRequested(bool visible);
     void selectAllRequested(bool selected);
     void popoutAllRequested();
-
     void categoryChanged(FilterCategory category);
 
 private:
@@ -49,7 +43,6 @@ private:
     QPushButton *btnRemove   = nullptr;
     QPushButton *btnCopy     = nullptr;
     QPushButton *btnPaste    = nullptr;
-
     QToolButton *btnEffects  = nullptr;
     QToolButton *btnAudio    = nullptr;
 
@@ -57,8 +50,6 @@ private:
     QCheckBox   *btnVisibility  = nullptr;
     QCheckBox   *btnSelectAll   = nullptr;
     QPushButton *btnPopoutAll   = nullptr;
-
     FilterCategory currentCategory = FilterCategory::Effect;
-
     void setupButton(QToolButton *btn, const QString &icon, const QString &tooltip);
 };

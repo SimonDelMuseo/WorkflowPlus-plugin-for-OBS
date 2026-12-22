@@ -86,7 +86,6 @@ void PreviewSource::createDisplay()
         return;
     if (!windowHandle() || !windowHandle()->isExposed())
         return;
-
     const qreal dpr = devicePixelRatioF();
 
     gs_init_data info = {};
@@ -204,7 +203,6 @@ void PreviewSource::drawPreview(void *data, uint32_t cx, uint32_t cy)
     gs_viewport_push();
     gs_projection_push();
     const bool previous = gs_set_linear_srgb(true);
-
     gs_ortho(0.0f, float(sw), 0.0f, float(sh), -100.0f, 100.0f);
     gs_set_viewport(x, y, nw, nh);
     obs_source_video_render(src);

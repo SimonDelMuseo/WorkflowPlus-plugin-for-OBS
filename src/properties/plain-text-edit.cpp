@@ -4,7 +4,6 @@
 OBSPlainTextEdit::OBSPlainTextEdit(QWidget *parent, bool monospace) : QPlainTextEdit(parent)
 {
 	document()->setDefaultStyleSheet("font { white-space: pre; }");
-
 	if (monospace) {
 		const QFont fixedFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
 

@@ -1,6 +1,6 @@
 #include "copypaste.hpp"
 #include "src/widgets/box.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -12,7 +12,6 @@ CopyPasteBox::CopyPasteBox(QWidget *parent)
     : QWidget(parent)
 {
     auto *box = new Box(this);
-
     auto *h = new QHBoxLayout();
     h->setContentsMargins(0, 0, 0, 0);
     h->setSpacing(10);
@@ -23,9 +22,9 @@ CopyPasteBox::CopyPasteBox(QWidget *parent)
     btnCopy->setIconSize(QSize(18, 18));
     btnCopy->setText(obs_module_text("CopyTransform"));
     btnCopy->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnCopy,
-        editorui::GetIconPath("Copy.svg").c_str()
+        workflowui::GetIconPath("Copy.svg").c_str()
     );
 
     btnPaste = new QPushButton(box);
@@ -34,9 +33,9 @@ CopyPasteBox::CopyPasteBox(QWidget *parent)
     btnPaste->setIconSize(QSize(18, 18));
     btnPaste->setText(obs_module_text("PasteTransform"));
     btnPaste->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnPaste,
-        editorui::GetIconPath("Paste.svg").c_str()
+        workflowui::GetIconPath("Paste.svg").c_str()
     );
 
     btnReset = new QPushButton(box);
@@ -45,11 +44,10 @@ CopyPasteBox::CopyPasteBox(QWidget *parent)
     btnReset->setIconSize(QSize(18, 18));
     btnReset->setText(obs_module_text("ResetTransform"));
     btnReset->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnReset,
-        editorui::GetIconPath("Reset.svg").c_str()
+        workflowui::GetIconPath("Reset.svg").c_str()
     );
-
     h->addWidget(btnCopy);
     h->addWidget(btnPaste);
     h->addWidget(btnReset);
@@ -57,7 +55,6 @@ CopyPasteBox::CopyPasteBox(QWidget *parent)
     auto *inner = qobject_cast<QVBoxLayout*>(box->layout());
     if (inner)
         inner->addLayout(h);
-
     auto *main = new QVBoxLayout(this);
     main->setContentsMargins(0, 0, 0, 0);
     main->addWidget(box);

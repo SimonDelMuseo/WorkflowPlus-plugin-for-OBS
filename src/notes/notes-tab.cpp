@@ -1,6 +1,6 @@
 #include "notes-tab.hpp"
-#include "editor-model.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-model.hpp"
+#include "workflow-ui-helpers.hpp"
 #include "edit-note-bar.hpp"
 #include "menu-context.hpp"
 
@@ -52,7 +52,6 @@ static void loadNoteText(QTextEdit *ed, const QString &text)
     ed->setCurrentCharFormat(QTextCharFormat());
 }
 
-
 static QIcon swatchIcon(const QColor &fill, const QColor &border)
 {
     const int px = 18;
@@ -73,7 +72,6 @@ static QIcon swatchIcon(const QColor &fill, const QColor &border)
     }
     return icon;
 }
-
 
 static const char *const kNoteDefaultColor = "#fff475";
 static const char *const kNoteColors[14] = {
@@ -194,7 +192,7 @@ static QString notesDataDir()
         : base + QStringLiteral("/Workflow+");
 }
 
-NotesTab::NotesTab(const QString &jsonFile, EditorModel *model,
+NotesTab::NotesTab(const QString &jsonFile, WorkflowModel *model,
                    QWidget *parent)
     : QWidget(parent)
     , model(model)
@@ -202,7 +200,6 @@ NotesTab::NotesTab(const QString &jsonFile, EditorModel *model,
     m_jsonFile = jsonFile;
     m_jsonPath = notesDataDir() + QStringLiteral("/") + jsonFile;
     data = notesMap(m_jsonPath);
-
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(6, 6, 6, 6);
     layout->setSpacing(4);
@@ -212,7 +209,6 @@ NotesTab::NotesTab(const QString &jsonFile, EditorModel *model,
     auto *contentLay = new QVBoxLayout(content);
     contentLay->setContentsMargins(0, 0, 0, 0);
     contentLay->setSpacing(4);
-
     auto *topRow = new QHBoxLayout();
     topRow->setContentsMargins(0, 0, 0, 0);
     topRow->setSpacing(4);
@@ -240,8 +236,8 @@ NotesTab::NotesTab(const QString &jsonFile, EditorModel *model,
     dupBtn->setStyleSheet(QStringLiteral(
         "#notesDuplicateTabButton { height: 18px; max-height: 18px;"
         " min-height: 18px; margin: 0px; padding: 0px; }"));
-    editorui::SetButtonIcon(
-        dupBtn, editorui::GetIconPath("Duplicate.svg").c_str());
+    workflowui::SetButtonIcon(
+        dupBtn, workflowui::GetIconPath("Duplicate.svg").c_str());
     dupBtn->setToolTip(
         QString::fromUtf8(obs_module_text("NotesDuplicate")) +
         QStringLiteral("\tAlt+D"));
@@ -284,7 +280,6 @@ NotesTab::NotesTab(const QString &jsonFile, EditorModel *model,
         QStringLiteral("\tAlt+L"));
     topRow->addWidget(lockBtn);
     topRow->addStretch();
-
     contentLay->addLayout(topRow);
 
     editor = new QTextEdit(content);
@@ -295,13 +290,11 @@ NotesTab::NotesTab(const QString &jsonFile, EditorModel *model,
     editor->setSizePolicy(editor->sizePolicy().horizontalPolicy(),
                           QSizePolicy::Expanding);
     contentLay->addWidget(editor);
-
     editor->viewport()->installEventFilter(this);
 
     editActions = new NoteEditActions(editor, this);
     editBar = new EditNoteBar(editActions, this);
     contentLay->insertWidget(0, editBar);
-
     layout->addWidget(content);
 
     editor->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -310,7 +303,6 @@ NotesTab::NotesTab(const QString &jsonFile, EditorModel *model,
                 MenuContext menu(editActions, this);
                 menu.exec(editor->mapToGlobal(pos));
             });
-
     load();
 
     saveTimer = new QTimer(this);
@@ -346,7 +338,6 @@ NotesTab::NotesTab(const QString &jsonFile, EditorModel *model,
             this, &NotesTab::duplicateTab);
     connect(lockBtn, &QCheckBox::toggled,
             this, &NotesTab::setNoteLocked);
-
     connect(colorBtn, &QPushButton::clicked,
             this, &NotesTab::showNoteColorMenu);
 
@@ -361,11 +352,10 @@ NotesTab::NotesTab(const QString &jsonFile, EditorModel *model,
             setNoteLocked(!tabs[i].locked);
     });
 
-    connect(model, &EditorModel::sceneChanged,
+    connect(model, &WorkflowModel::sceneChanged,
             this, &NotesTab::refresh);
-    connect(model, &EditorModel::modelUpdated,
+    connect(model, &WorkflowModel::modelUpdated,
             this, &NotesTab::refresh);
-
 }
 
 NotesTab::~NotesTab()
@@ -446,7 +436,6 @@ void NotesTab::loadEntity(const QString &uuid)
     for (const NoteTab &nt : tabs)
         bar->addTab(nt.name);
     bar->setCurrentIndex(active);
-
     loadNoteText(editor, tabs[active].text);
 }
 
@@ -487,13 +476,11 @@ void NotesTab::flush()
         pending.insert(m_jsonPath);
     if (pending.isEmpty())
         return;
-
     for (const QString &path : pending) {
         if (!notesLoadedPaths().contains(path))
             continue;
 
         QDir().mkpath(QFileInfo(path).absolutePath());
-
         QSaveFile f(path);
         if (!f.open(QIODevice::WriteOnly))
             continue;
@@ -536,7 +523,6 @@ void NotesTab::refresh()
     load();
 
     currentUuid = uuid;
-
     loading = true;
     const QSignalBlocker barBlock(bar);
     const QSignalBlocker edBlock(editor);
@@ -558,7 +544,6 @@ void NotesTab::refresh()
 
     loading = false;
     applyNoteAppearance();
-
     if (fileDirty || !m_failedPaths.isEmpty())
         scheduleSave();
 }
@@ -590,7 +575,6 @@ void NotesTab::onBarCurrentChanged(int index)
     loading = false;
 
     applyNoteAppearance();
-
     uiDirty = fileDirty = true;
     scheduleSave();
 }
@@ -601,7 +585,6 @@ void NotesTab::onTabCloseRequested(int index)
         return;
     if (tabs.size() <= 1)
         return;
-
     tabs.removeAt(index);
 
     int active = bar->currentIndex();
@@ -623,7 +606,6 @@ void NotesTab::onTabCloseRequested(int index)
     loading = false;
 
     applyNoteAppearance();
-
     uiDirty = fileDirty = true;
     scheduleSave();
 }
@@ -641,7 +623,6 @@ void NotesTab::onAddTab()
     const int idx = int(tabs.size()) - 1;
     bar->addTab(nt.name);
     bar->setCurrentIndex(idx);
-
     uiDirty = fileDirty = true;
     scheduleSave();
 }
@@ -667,7 +648,6 @@ void NotesTab::startRename(int index)
         return;
     if (index < 0 || index >= bar->count())
         return;
-
     const QString original = bar->tabText(index);
 
     renameEdit = new QLineEdit(bar);
@@ -686,7 +666,6 @@ void NotesTab::startRename(int index)
     connect(esc, &QShortcut::activated, this, [this]() {
         cancelRename();
     });
-
     renameEdit->show();
     renameEdit->setFocus();
 }
@@ -729,7 +708,6 @@ void NotesTab::duplicateTab()
 
     bar->insertTab(i + 1, nt.name);
     bar->setCurrentIndex(i + 1);
-
     uiDirty = fileDirty = true;
     scheduleSave();
 }
@@ -802,7 +780,6 @@ void NotesTab::applyNoteAppearance()
                             QVariant::fromValue(noteColorOf(tabs[t].color)));
         bar->update();
     }
-
     if (editor)
         editor->viewport()->update();
 }
@@ -825,7 +802,6 @@ void NotesTab::showNoteColorMenu()
 {
     if (currentUuid.isEmpty())
         return;
-
     QMenu *m = new QMenu(this);
     const QColor border = palette().color(QPalette::Text);
 

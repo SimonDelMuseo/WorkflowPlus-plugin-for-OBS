@@ -9,7 +9,6 @@
 #include <QFont>
 #include <obs-module.h>
 
-
 static QLabel *makeSubtitleLabel(const char *key, QWidget *parent)
 {
     auto *lbl = new QLabel(obs_module_text(key), parent);
@@ -47,7 +46,6 @@ EditCrop::EditCrop(QWidget *parent)
     g->setHorizontalSpacing(8);
     g->setVerticalSpacing(2);
     g->setContentsMargins(0, 0, 0, 0);
-
     g->addWidget(makeSubtitleLabel("Crop", this), 0, 0);
 
     g->addWidget(makeFieldLabel(obs_module_text("L"), this), 1, 0);
@@ -73,7 +71,6 @@ EditCrop::EditCrop(QWidget *parent)
     connect(spinB, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
             this, &EditCrop::cropBottomChanged);
     g->addWidget(spinB, 2, 3);
-
     g->setAlignment(Qt::AlignLeft);
     main->addLayout(g);
 }

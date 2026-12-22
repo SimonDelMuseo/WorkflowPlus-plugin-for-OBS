@@ -10,15 +10,14 @@ class QLineEdit;
 class QPushButton;
 class QVariantAnimation;
 class QTimer;
-class EditorModel;
+class WorkflowModel;
 class PreviewSource;
 
 class Header : public QFrame
 {
     Q_OBJECT
-
 public:
-    explicit Header(EditorModel *model, QWidget *parent = nullptr);
+    explicit Header(WorkflowModel *model, QWidget *parent = nullptr);
     ~Header() override;
 
     QPushButton *getSourcePanelButton() const { return sourceIconBtn; }
@@ -31,7 +30,6 @@ public:
     QPushButton *getPreviewButton() const { return previewBtn; }
 
     void updatePanelButtonStyles(int index);
-
 protected:
     void paintEvent(QPaintEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -46,16 +44,14 @@ private slots:
     void renameSource();
     void refreshSourceIcon();
     void refreshPropertiesBtnState();
-
 private:
-    EditorModel *model;
+    WorkflowModel *model;
 
     QPushButton *sceneIconBtn;
     QComboBox   *sceneCombo;
     QPushButton *sceneFilterPanelBtn = nullptr;
     QPushButton *sceneNotesBtn = nullptr;
     QLineEdit   *sourceCountEdit = nullptr;
-
     QPushButton *sourceIconBtn = nullptr;
     QComboBox   *sourceCombo;
 
@@ -63,11 +59,9 @@ private:
     QPushButton *sourceTransformPanelBtn = nullptr;
     QPushButton *sourceFiltersPanelBtn = nullptr;
     QPushButton *sourceNotesBtn = nullptr;
-
     bool editingSceneName = false;
 
     int activePanelIndex = 0;
-
     void populateSceneList();
     void setButtonRed(QPushButton *btn);
     void setButtonGreen(QPushButton *btn);
@@ -79,6 +73,5 @@ private:
     QVariantAnimation *previewBlink = nullptr;
     QTimer *previewAutoClose = nullptr;
     int previewState = 0;
-
     static void frontend_cb(enum obs_frontend_event event, void *data);
 };

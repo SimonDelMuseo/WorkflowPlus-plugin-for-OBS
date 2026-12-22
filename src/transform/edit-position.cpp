@@ -66,7 +66,6 @@ EditPosition::EditPosition(QWidget *parent)
     boxPos->setVerticalSpacing(2);
     boxPos->setContentsMargins(0, 0, 0, 0);
     boxPos->setColumnStretch(1, 1);
-
     boxPos->addWidget(makeSubtitleLabel("Position", this), 0, 0, 1, 2);
 
     boxPos->addWidget(makeFieldLabel("X", this), 1, 0);
@@ -83,13 +82,11 @@ EditPosition::EditPosition(QWidget *parent)
             this, &EditPosition::posYChanged);
     boxPos->addWidget(spinY, 2, 1);
 
-
     auto *boxSize = new QGridLayout();
     boxSize->setHorizontalSpacing(8);
     boxSize->setVerticalSpacing(2);
     boxSize->setContentsMargins(0, 0, 0, 0);
     boxSize->setColumnStretch(1, 1);
-
     boxSize->addWidget(makeSubtitleLabel("Size", this), 0, 0, 1, 2);
 
     boxSize->addWidget(makeFieldLabel(obs_module_text("Width"), this), 1, 0);
@@ -109,27 +106,23 @@ EditPosition::EditPosition(QWidget *parent)
     auto *boxRot = new QVBoxLayout();
     boxRot->setContentsMargins(0, 0, 0, 0);
     boxRot->setSpacing(2);
-
     boxRot->addWidget(makeSubtitleLabel("Rotation", this));
 
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(4);
-
         spinRot = makeSpinRot(this);
         row->addWidget(spinRot);
         row->addStretch(1);
 
         connect(spinRot, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
                 this, &EditPosition::rotationChanged);
-
         boxRot->addLayout(row);
     }
 
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(8);
-
         row->addWidget(makeSubtitleLabel("Alignment", this));
 
         grid = new AlignmentSelector(this);
@@ -139,14 +132,12 @@ EditPosition::EditPosition(QWidget *parent)
 
         connect(grid, &AlignmentSelector::alignmentChanged,
                 this, &EditPosition::alignmentChanged);
-
         boxRot->addLayout(row);
     }
 
     main->addLayout(boxPos);
     main->addLayout(boxSize);
     main->addLayout(boxRot);
-
     main->setAlignment(boxPos,  Qt::AlignTop);
     main->setAlignment(boxSize, Qt::AlignTop);
     main->setAlignment(boxRot,  Qt::AlignTop);
@@ -163,7 +154,6 @@ void EditPosition::setPosition(double x, double y)
 
     spinX->setValue(x);
     spinY->setValue(y);
-
     spinX->blockSignals(bx);
     spinY->blockSignals(by);
 }
@@ -175,7 +165,6 @@ void EditPosition::setSize(double w, double h)
 
     spinW->setValue(w);
     spinH->setValue(h);
-
     spinW->blockSignals(bw);
     spinH->blockSignals(bh);
 }
@@ -183,18 +172,14 @@ void EditPosition::setSize(double w, double h)
 void EditPosition::setRotation(double rot)
 {
     const bool br = spinRot->blockSignals(true);
-
     spinRot->setValue(rot);
-
     spinRot->blockSignals(br);
 }
 
 void EditPosition::setAlignment(int index)
 {
     const bool bg = grid->blockSignals(true);
-
     grid->setSelected(index);
-
     grid->blockSignals(bg);
 }
 

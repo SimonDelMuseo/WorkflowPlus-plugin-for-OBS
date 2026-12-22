@@ -1,4 +1,4 @@
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <obs-frontend-api.h>
 #include <obs-module.h>
@@ -19,8 +19,7 @@
 #include <QVariant>
 #include <cstring>
 
-namespace editorui {
-
+namespace workflowui {
 std::string GetThemeTypeName()
 {
     return obs_frontend_is_theme_dark() ? "Dark" : "Light";
@@ -30,7 +29,6 @@ QIcon SourceIcon(const char *unversionedId)
 {
     if (!unversionedId)
         return QIcon();
-
     QWidget *main = static_cast<QWidget *>(obs_frontend_get_main_window());
     if (!main)
         return QIcon();
@@ -84,7 +82,6 @@ void SetButtonIcon(QAbstractButton *button, const char *path)
     icon.addFile(QString::fromUtf8(path), QSize(), QIcon::Normal, QIcon::Off);
     if (button)
         button->setIcon(icon);
-
     if (!button)
         return;
 
@@ -137,7 +134,6 @@ QAction *FindNativeAction(const char *name)
     auto *mainWindow = static_cast<QMainWindow *>(obs_frontend_get_main_window());
     if (!mainWindow)
         return nullptr;
-
     return mainWindow->findChild<QAction *>(name);
 }
 
@@ -149,7 +145,6 @@ bool TriggerNativeAction(const char *name)
 
     if (action->isEnabled())
         action->trigger();
-
     return true;
 }
 
@@ -158,13 +153,10 @@ bool InvokeNativeMethod(const char *method)
     auto *mainWindow = static_cast<QMainWindow *>(obs_frontend_get_main_window());
     if (!mainWindow)
         return false;
-
     return QMetaObject::invokeMethod(mainWindow, method, Qt::DirectConnection);
 }
 
-
 namespace {
-
 QString resolveVar(const QString &sheet, const QString &name, int depth = 0)
 {
     if (depth > 8)
@@ -175,7 +167,6 @@ QString resolveVar(const QString &sheet, const QString &name, int depth = 0)
     const QRegularExpressionMatch m = def.match(sheet);
     if (!m.hasMatch())
         return QString();
-
     QString value = m.captured(1).trimmed();
 
     const QRegularExpression use(
@@ -212,7 +203,6 @@ QColor toColor(const QString &sheet, const QString &value)
             return qApp->palette().color(cr);
         return QColor();
     }
-
     const QColor direct(value);
     if (direct.isValid())
         return direct;
@@ -224,7 +214,6 @@ QColor toColor(const QString &sheet, const QString &value)
         return toColor(sheet, resolveVar(sheet, vm.captured(1)));
     return QColor();
 }
-
 }
 
 BoxBorder GetThemeBoxBorder()
@@ -236,10 +225,8 @@ BoxBorder GetThemeBoxBorder()
     const QString sheet = qApp ? qApp->styleSheet() : QString();
     if (loaded && sheet == lastSheet)
         return cache;
-
     lastSheet = sheet;
     loaded = true;
-
     BoxBorder b;
 
     QString radiusVal =
@@ -278,7 +265,6 @@ BoxBorder GetThemeBoxBorder()
     const QRegularExpressionMatch wm = bw.match(sheet);
     if (wm.hasMatch() && wm.captured(1).toInt() > 0)
         b.width = wm.captured(1).toInt();
-
     cache = b;
     return b;
 }
@@ -292,10 +278,8 @@ QColor GetPanelLineColor()
     const QString sheet = qApp ? qApp->styleSheet() : QString();
     if (loaded && sheet == lastSheet)
         return cache;
-
     lastSheet = sheet;
     loaded = true;
-
     QColor result;
 
     static const QRegularExpression rule(
@@ -311,7 +295,6 @@ QColor GetPanelLineColor()
 
     if (!result.isValid())
         result = GetThemeBoxBorder().color;
-
     cache = result;
     return result;
 }
@@ -322,19 +305,16 @@ MixerStateStyle GetThemeMixerStateStyle(const char *stateClass)
     static QString lastKey;
     static MixerStateStyle lastStyle;
     static bool hasCache = false;
-
     const QString sheet = qApp ? qApp->styleSheet() : QString();
     const QString key = QString::fromUtf8(stateClass ? stateClass : "");
 
     if (hasCache && sheet == lastSheet && key == lastKey)
         return lastStyle;
-
     lastSheet = sheet;
     lastKey = key;
     hasCache = true;
 
     MixerStateStyle st;
-
     const QString selector = (stateClass && *stateClass)
         ? QStringLiteral("VolumeControl\\.%1\\s+\\.mixer-category").arg(key)
         : QStringLiteral("VolumeControl\\s+\\.mixer-category");
@@ -357,12 +337,10 @@ MixerStateStyle GetThemeMixerStateStyle(const char *stateClass)
         const QRegularExpressionMatch fgm = fgRe.match(decls);
         if (fgm.hasMatch())
             st.fg = toColor(sheet, fgm.captured(1).trimmed());
-
         st.found = st.bg.isValid() && st.fg.isValid();
     }
 
     lastStyle = st;
     return st;
 }
-
 }

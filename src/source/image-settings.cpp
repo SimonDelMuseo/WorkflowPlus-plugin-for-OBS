@@ -1,5 +1,5 @@
 #include "src/source/image-settings.hpp"
-#include "editor-model.hpp"
+#include "workflow-model.hpp"
 
 #include <QLabel>
 #include <QVBoxLayout>
@@ -22,14 +22,12 @@ ImageSettings::ImageSettings(QWidget *parent)
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(6);
-
         row->addStretch();
 
         saveScreenshotButton = new QPushButton(obs_module_text("SaveSourceScreenshot"));
         saveScreenshotButton->setObjectName("SaveSourceScreenshot");
         saveScreenshotButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         row->addWidget(saveScreenshotButton);
-
         connect(saveScreenshotButton, &QPushButton::clicked, this, [this]() {
             if (!model)
                 return;
@@ -37,23 +35,18 @@ ImageSettings::ImageSettings(QWidget *parent)
             obs_source_t *src = model->selectedSource();
             if (!src)
                 return;
-
             obs_frontend_take_source_screenshot(src);
         });
-
         row->addSpacing(10);
 
         projectorMenuButton = new QPushButton(obs_module_text("OpenSourceProjector"));
         projectorMenuButton->setObjectName("OpenSourceProjector");
         projectorMenuButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-
         projectorMenu = new QMenu(this);
         projectorMenuButton->setMenu(projectorMenu);
-
         projectorMenu->clear();
 
         QList<QScreen*> screens = QGuiApplication::screens();
-
         for (int i = 0; i < screens.size(); i++) {
             QString name = screens[i]->name();
             QAction *act = projectorMenu->addAction(name);
@@ -62,7 +55,6 @@ ImageSettings::ImageSettings(QWidget *parent)
                 emit openProjectorOnMonitorRequested(i);
             });
         }
-
         projectorMenu->addSeparator();
 
         QAction *newProj = projectorMenu->addAction(obs_module_text("ProjectorNew"));
@@ -71,16 +63,13 @@ ImageSettings::ImageSettings(QWidget *parent)
         });
 
         row->addWidget(projectorMenuButton);
-
         row->addStretch();
-
         layout->addLayout(row);
     }
 
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(20);
-
         row->addStretch();
 
         {
@@ -93,7 +82,6 @@ ImageSettings::ImageSettings(QWidget *parent)
             label->setStyleSheet("font-weight: bold;");
             label->setAlignment(Qt::AlignCenter);
             box->addWidget(label);
-
             scaleFilteringCombo = new QComboBox();
             scaleFilteringCombo->setObjectName("ScaleFiltering");
             scaleFilteringCombo->setMinimumWidth(120);
@@ -104,7 +92,6 @@ ImageSettings::ImageSettings(QWidget *parent)
             scaleFilteringCombo->addItem(obs_module_text("ScaleFiltering_Bicubic"));
             scaleFilteringCombo->addItem(obs_module_text("ScaleFiltering_Lanczos"));
             scaleFilteringCombo->addItem(obs_module_text("ScaleFiltering_Area"));
-
             box->addWidget(scaleFilteringCombo);
 
             connect(scaleFilteringCombo, &QComboBox::currentIndexChanged, this,
@@ -122,7 +109,6 @@ ImageSettings::ImageSettings(QWidget *parent)
 
                         emit scaleFilteringChanged(key);
                     });
-
             row->addLayout(box);
         }
 
@@ -136,7 +122,6 @@ ImageSettings::ImageSettings(QWidget *parent)
             label->setStyleSheet("font-weight: bold;");
             label->setAlignment(Qt::AlignCenter);
             box->addWidget(label);
-
             blendingModeCombo = new QComboBox();
             blendingModeCombo->setObjectName("BlendingMode");
             blendingModeCombo->setMinimumWidth(120);
@@ -148,7 +133,6 @@ ImageSettings::ImageSettings(QWidget *parent)
             blendingModeCombo->addItem(obs_module_text("BlendingMode_Multiply"));
             blendingModeCombo->addItem(obs_module_text("BlendingMode_Lighten"));
             blendingModeCombo->addItem(obs_module_text("BlendingMode_Darken"));
-
             box->addWidget(blendingModeCombo);
             row->addLayout(box);
         }
@@ -163,20 +147,17 @@ ImageSettings::ImageSettings(QWidget *parent)
             label->setStyleSheet("font-weight: bold;");
             label->setAlignment(Qt::AlignCenter);
             box->addWidget(label);
-
             blendingMethodCombo = new QComboBox();
             blendingMethodCombo->setObjectName("BlendingMethod");
             blendingMethodCombo->setMinimumWidth(120);
 
             blendingMethodCombo->addItem(obs_module_text("BlendingMethod_Default"));
             blendingMethodCombo->addItem(obs_module_text("BlendingMethod_SRGBOff"));
-
             box->addWidget(blendingMethodCombo);
             row->addLayout(box);
         }
 
         row->addStretch();
-
         layout->addLayout(row);
     }
 }
@@ -185,7 +166,6 @@ void ImageSettings::setScaleFiltering(const QString &value)
 {
     if (!scaleFilteringCombo)
         return;
-
     int index = 0;
 
     if (value == "disable")       index = 0;
@@ -194,7 +174,6 @@ void ImageSettings::setScaleFiltering(const QString &value)
     else if (value == "bicubic")  index = 3;
     else if (value == "lanczos")  index = 4;
     else if (value == "area")     index = 5;
-
     QSignalBlocker blocker(scaleFilteringCombo);
     scaleFilteringCombo->setCurrentIndex(index);
 }

@@ -6,7 +6,6 @@ void copyFilterFromSource(obs_source_t *source, size_t index)
 {
     if (!source)
         return;
-
     std::vector<obs_source_t*> filters;
 
     obs_source_enum_filters(
@@ -16,12 +15,10 @@ void copyFilterFromSource(obs_source_t *source, size_t index)
             vec->push_back(child);
         },
         &filters);
-
     if (index >= filters.size())
         return;
 
     obs_source_t *filter = filters[index];
-
     CopiedFilterData cf;
     cf.type = obs_source_get_id(filter);
     cf.name = QString::fromUtf8(obs_source_get_name(filter));
@@ -32,7 +29,6 @@ void copyFilterFromSource(obs_source_t *source, size_t index)
         obs_data_apply(cf.settings, settings);
         obs_data_release(settings);
     }
-
     gCopiedFilters.push_back(cf);
 }
 
@@ -40,7 +36,6 @@ void pasteFiltersToSource(obs_source_t *targetSource, size_t insertIndex)
 {
     if (!targetSource || gCopiedFilters.empty())
         return;
-
     std::vector<obs_source_t*> filters;
 
     obs_source_enum_filters(
@@ -50,14 +45,11 @@ void pasteFiltersToSource(obs_source_t *targetSource, size_t insertIndex)
             vec->push_back(child);
         },
         &filters);
-
     if (insertIndex > filters.size())
         insertIndex = filters.size();
-
     size_t insertPos = insertIndex;
 
     for (const auto &cf : gCopiedFilters) {
-
         QString baseName = cf.name;
         QString newName = baseName;
         int suffix = 2;
@@ -79,10 +71,8 @@ void pasteFiltersToSource(obs_source_t *targetSource, size_t insertIndex)
                               newName.toUtf8().constData(),
                               cf.settings,
                               nullptr);
-
         if (!newFilter)
             continue;
-
         obs_source_filter_add(targetSource, newFilter);
 
         filters.clear();
@@ -110,7 +100,6 @@ void pasteFiltersToSource(obs_source_t *targetSource, size_t insertIndex)
         }
 
         obs_source_release(newFilter);
-
         insertPos++;
     }
 }

@@ -27,10 +27,8 @@ SourceColor::SourceColor(QWidget *parent)
         "rgba(255,0,255,0.33)",
         "rgba(0,0,0,0.33)"
         "rgba(255,255,255,0.33)",
-        
+
     };
-
-
     for (int i = 0; i < 8; i++) {
         QPushButton *btn = new QPushButton(box);
         colorButtons[i] = btn;
@@ -43,7 +41,6 @@ SourceColor::SourceColor(QWidget *parent)
             "border: 1px solid black; "
             "border-radius: 4px; "
             "}").arg(presetColors[i]));
-
         layout->addWidget(btn);
 
         connect(btn, &QPushButton::clicked, this, [this, i]() {
@@ -67,7 +64,6 @@ SourceColor::SourceColor(QWidget *parent)
     });
 
     layout->addStretch();
-
     auto *boxLayout = qobject_cast<QVBoxLayout *>(box->layout());
     if (boxLayout)
         boxLayout->addLayout(layout);
@@ -75,7 +71,6 @@ SourceColor::SourceColor(QWidget *parent)
     auto *mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->addWidget(box);
-
     activePresetIndex = 0;
     updatePresetButtonsVisual();
 }

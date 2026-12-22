@@ -8,7 +8,6 @@ extern "C" {
 class PreviewSource : public QWidget
 {
     Q_OBJECT
-
 public:
     explicit PreviewSource(QWidget *parent = nullptr);
     ~PreviewSource() override;
@@ -19,7 +18,6 @@ public:
     bool isOpen() const { return isOpen_; }
 
     static void clearStoredGeometry();
-
 signals:
     void windowOpened();
     void windowClosed();

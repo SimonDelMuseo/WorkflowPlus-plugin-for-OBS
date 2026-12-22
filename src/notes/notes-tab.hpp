@@ -6,7 +6,7 @@
 #include <QVector>
 #include <QWidget>
 
-class EditorModel;
+class WorkflowModel;
 class QCheckBox;
 class QTabBar;
 class QPushButton;
@@ -16,15 +16,12 @@ class QTimer;
 class NoteEditActions;
 class EditNoteBar;
 
-
-
-
 class NotesTab : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit NotesTab(const QString &jsonFile, EditorModel *model,
+    explicit NotesTab(const QString &jsonFile, WorkflowModel *model,
                       QWidget *parent = nullptr);
     ~NotesTab() override;
 
@@ -33,17 +30,14 @@ protected:
     virtual QString jsonFileForCurrent() const;
     virtual void onNoEntity();
     virtual void onEntityPresent() {}
-
     void refresh();
 
-    EditorModel *model = nullptr;
+    WorkflowModel *model = nullptr;
     QTextEdit *editor = nullptr;
-
     NoteEditActions *editActions = nullptr;
     EditNoteBar *editBar = nullptr;
 
     QWidget *content = nullptr;
-
     QString currentUuid;
     bool loading = false;
     bool refreshed = false;
@@ -78,7 +72,6 @@ protected:
     QString defaultTabName() const;
     void scheduleSave();
     void flush();
-
     bool eventFilter(QObject *watched, QEvent *ev) override;
 
     void onBarCurrentChanged(int index);

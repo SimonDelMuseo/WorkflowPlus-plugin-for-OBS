@@ -14,7 +14,6 @@ EditBox::EditBox(QWidget *parent)
     auto *boxTransform = new Box(this);
     auto *boxBounds    = new Box(this);
     auto *boxCrop      = new Box(this);
-
     positionBox = new EditPosition(this);
     boundsBox   = new EditBounds(this);
     cropBox     = new EditCrop(this);

@@ -8,31 +8,26 @@ extern "C" {
 #include <obs.h>
 }
 
-class EditorDock;
-class EditorModel;
+class WorkflowDock;
+class WorkflowModel;
 
-class EditorController : public QObject
+class WorkflowController : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit EditorController(EditorDock *dock,
-                              EditorModel *model,
+    explicit WorkflowController(WorkflowDock *dock,
+                              WorkflowModel *model,
                               QObject *parent = nullptr);
-
-    ~EditorController();
-
+    ~WorkflowController();
 private slots:
     void handleSafetyPoll();
 
 private:
-    EditorDock  *dock      = nullptr;
-    EditorModel *model     = nullptr;
-
+    WorkflowDock  *dock      = nullptr;
+    WorkflowModel *model     = nullptr;
     QTimer      *pollTimer = nullptr;
-
     obs_source_t *boundSceneSource = nullptr;
-
     void handleSceneChanged();
 
     void connectSceneSignals();
@@ -41,9 +36,7 @@ private:
     void disconnectGlobalSignals();
 
     obs_source_t *acquireActiveScene() const;
-
     void rescanSelection();
-
     static void frontend_event_callback(enum obs_frontend_event event,
                                         void *userdata);
 
@@ -53,6 +46,5 @@ private:
     static void scene_item_add_cb(void *data, calldata_t *cd);
     static void scene_item_transform_cb(void *data, calldata_t *cd);
     static void scene_item_state_cb(void *data, calldata_t *cd);
-
     static void global_filter_changed_cb(void *data, calldata_t *cd);
 };

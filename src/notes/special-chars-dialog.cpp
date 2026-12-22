@@ -23,12 +23,10 @@
 
 namespace
 {
-
 QString T(const char *key)
 {
     return QString::fromUtf8(obs_module_text(key));
 }
-
 constexpr int kGridPx = 40;
 constexpr int kGridRows = 5;
 
@@ -106,7 +104,6 @@ const char *const kPunct[] = {
 const char *const kArrows[] = {
     "↙","↘","↗","↖","↕","↔","↓","→","↑","←",
 };
-
 const char *const kMusic[] = {
     "♯","♮","♭","♬","♫","♪","♩",
 };
@@ -140,7 +137,6 @@ public:
 private:
     QFont m_font;
 };
-
 }
 
 SpecialCharsDialog::SpecialCharsDialog(QTextEdit *editor, QWidget *parent)
@@ -160,7 +156,6 @@ SpecialCharsDialog::SpecialCharsDialog(QTextEdit *editor, QWidget *parent)
     lay->addLayout(m_row);
     m_group = new QButtonGroup(this);
     m_group->setExclusive(true);
-
     m_stack = new QStackedWidget(this);
     lay->addWidget(m_stack);
 
@@ -208,7 +203,6 @@ void SpecialCharsDialog::addPage(const QString &label,
         f.setFamily(fontFamily);
     f.setPixelSize(pixelSize);
     lv->setItemDelegate(new CharDelegate(f, lv));
-
     for (int i = 0; i < count; ++i)
         new QListWidgetItem(QString::fromUtf8(chars[i]), lv);
 
@@ -218,7 +212,6 @@ void SpecialCharsDialog::addPage(const QString &label,
                     m_editor->textCursor().insertText(item->text());
             });
     lv->installEventFilter(this);
-
     const int idx = m_stack->count();
     m_stack->addWidget(lv);
 
@@ -300,6 +293,3 @@ bool SpecialCharsDialog::eventFilter(QObject *watched, QEvent *event)
     }
     return QDialog::eventFilter(watched, event);
 }
-
-
-

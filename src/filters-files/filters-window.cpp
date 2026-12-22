@@ -2,7 +2,7 @@
 #include "filters-model.hpp"
 #include "filters-renderer.hpp"
 #include "../filters-files/filters-proper-renderer.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -51,7 +51,6 @@ void FilterWindow::frontend_cb(enum obs_frontend_event event, void *)
                 fw->refreshOwnerIcon();
     }, Qt::QueuedConnection);
 }
-
 
 static QPoint nextCascadePos()
 {
@@ -109,7 +108,7 @@ protected:
     void paintEvent(QPaintEvent *) override
     {
         QPainter p(this);
-        p.setPen(QPen(editorui::GetPanelLineColor(), 1));
+        p.setPen(QPen(workflowui::GetPanelLineColor(), 1));
         p.drawLine(0, 0, width(), 0);
         const int y = height() - 1;
         p.drawLine(0, y, width(), y);
@@ -128,7 +127,6 @@ FilterWindow::FilterWindow(QWidget *parent)
     setWindowFlag(Qt::WindowMinimizeButtonHint);
 
     setMinimumSize(400, 300);
-
     mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(0, 0, 0, 12);
     mainLayout->setSpacing(6);
@@ -137,7 +135,6 @@ FilterWindow::FilterWindow(QWidget *parent)
     headerRow->setObjectName("popoutHeader");
     headerRow->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     headerRow->setEnabled(false);
-
     auto *h = new QHBoxLayout(headerRow);
     h->setContentsMargins(8, 0, 8, 4);
     h->setSpacing(6);
@@ -154,7 +151,6 @@ FilterWindow::FilterWindow(QWidget *parent)
     btnVisible->setProperty("class", "indicator-visibility");
     btnVisible->setCheckable(true);
     btnVisible->setFixedSize(20, 20);
-
     nameEdit = new FilterNameEdit(headerRow);
     nameEdit->setObjectName("popoutNameEdit");
     nameEdit->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -164,9 +160,9 @@ FilterWindow::FilterWindow(QWidget *parent)
     btnReset->setProperty("class", "icon-reset");
     btnReset->setFixedSize(20, 20);
     btnReset->setIconSize(QSize(14, 14));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnReset,
-        editorui::GetIconPath("Reset.svg").c_str()
+        workflowui::GetIconPath("Reset.svg").c_str()
     );
     btnReset->setStyleSheet("background: transparent; border: none;");
 
@@ -174,7 +170,6 @@ FilterWindow::FilterWindow(QWidget *parent)
     h->addWidget(btnVisible);
     h->addWidget(nameEdit, 1);
     h->addWidget(btnReset);
-
     mainLayout->addWidget(headerRow);
 
     bodyBox = new QWidget(this);
@@ -185,14 +180,12 @@ FilterWindow::FilterWindow(QWidget *parent)
     scrollArea = new QScrollArea(bodyBox);
     scrollArea->setWidgetResizable(true);
     scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-
     properRenderer = new FiltersProperRenderer(this);
     properRenderer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 
     scrollArea->setWidget(properRenderer);
     bodyLayout->addWidget(scrollArea);
     mainLayout->addWidget(bodyBox);
-
     bodyAnim = new QPropertyAnimation(bodyBox, "maximumHeight", this);
     bodyAnim->setDuration(250);
     bodyAnim->setEasingCurve(QEasingCurve::OutSine);
@@ -225,10 +218,8 @@ FilterWindow::FilterWindow(QWidget *parent)
             resize(width(), want);
         }
     });
-
     connect(btnCollapse, &QCheckBox::toggled, this,
             [this](bool c) { applyCollapse(c); });
-
 
     connect(btnVisible, &QCheckBox::toggled, this, [this](bool checked) {
         if (!currentFilter || !model)
@@ -258,7 +249,6 @@ FilterWindow::FilterWindow(QWidget *parent)
         obs_frontend_add_event_callback(FilterWindow::frontend_cb, nullptr);
     liveCount++;
     g_popouts.append(this);
-
     move(nextCascadePos());
 }
 
@@ -361,7 +351,6 @@ void FilterWindow::setModel(FiltersModel *m, int filterIndex)
         obs_source_release(currentOwner);
         currentOwner = nullptr;
     }
-
     headerRow->setEnabled(false);
 
     if (!model || index < 0) {
@@ -380,7 +369,6 @@ void FilterWindow::setModel(FiltersModel *m, int filterIndex)
         properRenderer->setFilter(nullptr);
         return;
     }
-
     const char *name = obs_source_get_name(filter);
 
     obs_source_t *owner = model->getSource();
@@ -409,7 +397,6 @@ void FilterWindow::setModel(FiltersModel *m, int filterIndex)
     signal_handler_connect(
         obs_source_get_signal_handler(currentFilter), "rename",
         FilterWindow::native_rename_cb, this);
-
     properRenderer->setFilter(filter);
 }
 
@@ -418,7 +405,7 @@ void FilterWindow::refreshOwnerIcon()
     QIcon icon;
     if (currentOwner) {
         if (const char *id = obs_source_get_unversioned_id(currentOwner))
-            icon = editorui::SourceIcon(id);
+            icon = workflowui::SourceIcon(id);
     }
     setWindowIcon(icon);
 }
@@ -440,9 +427,7 @@ void FilterWindow::commitRename()
         newName = QString::fromUtf8(obs_source_get_name(currentFilter));
     if (nameEdit->text() != newName)
         nameEdit->setText(newName);
-
     model->renameFilter(i, newName.toStdString());
-
     nameEdit->clearFocus();
 }
 
@@ -535,7 +520,6 @@ void FilterWindow::updateValues()
 
     if (!model || index < 0)
         return;
-
     auto filters = model->getFilters();
     if (index >= (int)filters.size())
         return;
@@ -543,7 +527,6 @@ void FilterWindow::updateValues()
     obs_source_t *filter = filters[index];
     if (!filter)
         return;
-
     properRenderer->updateValues();
 }
 

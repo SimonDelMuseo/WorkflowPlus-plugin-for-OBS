@@ -1,5 +1,5 @@
 #include "notes-tab-source.hpp"
-#include "editor-model.hpp"
+#include "workflow-model.hpp"
 
 #include <obs-module.h>
 
@@ -8,7 +8,7 @@
 #include <QTextEdit>
 #include <QVBoxLayout>
 
-SourceNotesTab::SourceNotesTab(EditorModel *model, QWidget *parent)
+SourceNotesTab::SourceNotesTab(WorkflowModel *model, QWidget *parent)
     : NotesTab(QStringLiteral("notes-sources.json"), model, parent)
 {
     content->hide();
@@ -21,7 +21,6 @@ QString SourceNotesTab::uuidForCurrent() const
     obs_source_t *src = model ? model->currentSourcePtr() : nullptr;
     if (!src)
         return QString();
-
     const char *uuid = obs_source_get_uuid(src);
     return uuid ? QString::fromUtf8(uuid) : QString();
 }
@@ -31,7 +30,6 @@ QString SourceNotesTab::jsonFileForCurrent() const
     obs_source_t *src = model ? model->currentSourcePtr() : nullptr;
     if (src && obs_scene_from_source(src))
         return QStringLiteral("notes-scenes.json");
-
     return QStringLiteral("notes-sources.json");
 }
 
@@ -49,7 +47,6 @@ void SourceNotesTab::setContentVisible(bool wantVisible)
 {
     if (!content || wantVisible == contentShown)
         return;
-
     contentShown = wantVisible;
 
     if (contentAnim) {
@@ -78,7 +75,6 @@ void SourceNotesTab::setContentVisible(bool wantVisible)
         }
         return;
     }
-
     const QRect g = content->geometry();
     if (lay && lay->indexOf(content) >= 0)
         lay->removeWidget(content);
@@ -118,7 +114,6 @@ void SourceNotesTab::startContentAnim(const QRect &from, const QRect &to,
                 }
                 anim->deleteLater();
             });
-
     contentAnim = anim;
     anim->start();
 }

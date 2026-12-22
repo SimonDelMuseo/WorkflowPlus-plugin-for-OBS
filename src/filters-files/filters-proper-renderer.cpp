@@ -1,6 +1,6 @@
 #include "filters-proper-renderer.hpp"
 #include "src/properties/properties-view.hpp"
-#include "editor-model.hpp"
+#include "workflow-model.hpp"
 
 #include <QVBoxLayout>
 #include <QMainWindow>
@@ -13,6 +13,7 @@ extern "C" {
 #include <obs-properties.h>
 #include <obs-frontend-api.h>
 }
+
 #include <obs-module.h>
 
 static obs_properties_t *ReloadFilterProperties(void *obj)
@@ -24,7 +25,6 @@ static void refreshPropertiesViewsFor(obs_source_t *target, bool skipFocused = f
 {
     if (!target)
         return;
-
     QWidget *focus = QApplication::focusWidget();
 
     for (OBSPropertiesView *view : AllPropertyViews()) {
@@ -52,7 +52,6 @@ static void filter_props_undo_cb(const char *data)
         obs_data_t *current = obs_source_get_settings(filter);
         obs_data_clear(current);
         obs_data_release(current);
-
         obs_source_update(filter, new_settings);
         obs_source_update_properties(filter);
         refreshPropertiesViewsFor(filter);
@@ -61,12 +60,11 @@ static void filter_props_undo_cb(const char *data)
     } else if (filter) {
         obs_source_release(filter);
     }
-
     if (new_settings)
         obs_data_release(new_settings);
     obs_data_release(dat);
 
-    if (EditorModel *m = EditorModel::instanceForUndo()) {
+    if (WorkflowModel *m = WorkflowModel::instanceForUndo()) {
         m->modelUpdated();
         m->notifyFiltersChanged();
     }
@@ -77,7 +75,6 @@ static void UpdateFilterProperties(void *obj, obs_data_t *old_settings, obs_data
     obs_source_t *filter = (obs_source_t *)obj;
     if (!filter)
         return;
-
     obs_data_t *undo_wrapper = obs_data_create();
     obs_data_set_string(undo_wrapper, "uuid", obs_source_get_uuid(filter));
     obs_data_set_string(undo_wrapper, "settings", obs_data_get_json(old_settings));
@@ -85,7 +82,6 @@ static void UpdateFilterProperties(void *obj, obs_data_t *old_settings, obs_data
     obs_data_t *redo_wrapper = obs_data_create();
     obs_data_set_string(redo_wrapper, "uuid", obs_source_get_uuid(filter));
     obs_data_set_string(redo_wrapper, "settings", obs_data_get_json(new_settings));
-
     const char *u = obs_data_get_json(undo_wrapper);
     const char *r = obs_data_get_json(redo_wrapper);
 
@@ -93,7 +89,6 @@ static void UpdateFilterProperties(void *obj, obs_data_t *old_settings, obs_data
         blog(LOG_INFO, "[Workflow+][undo] REG-FILTRO '%s' old=%s",
              obs_source_get_name(filter),
              old_settings ? "pre-cambio(BUENA)" : "NULO(basura)");
-
         QString label = QString(obs_module_text("UndoFilterProperties"))
                             .arg(QString::fromUtf8(obs_source_get_name(filter)));
 
@@ -104,9 +99,7 @@ static void UpdateFilterProperties(void *obj, obs_data_t *old_settings, obs_data
 
     obs_data_release(undo_wrapper);
     obs_data_release(redo_wrapper);
-
     obs_source_update(filter, new_settings);
-
     refreshPropertiesViewsFor(filter, true);
 }
 
@@ -116,14 +109,12 @@ FiltersProperRenderer::FiltersProperRenderer(QWidget *parent)
     setObjectName("FilterProperties");
     setFrameShape(QFrame::StyledPanel);
     setFrameShadow(QFrame::Plain);
-
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     setMinimumWidth(0);
 
     mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(6, 6, 6, 6);
     mainLayout->setSpacing(6);
-
     hide();
 }
 
@@ -145,7 +136,6 @@ void FiltersProperRenderer::clearProperties()
 void FiltersProperRenderer::setFilter(obs_source_t *filter)
 {
     currentFilter = filter;
-
     clearProperties();
 
     if (!filter) {
@@ -153,7 +143,6 @@ void FiltersProperRenderer::setFilter(obs_source_t *filter)
         return;
     }
     show();
-
     obs_data_t *settings = obs_source_get_settings(filter);
 
     propertiesView = new OBSPropertiesView(
@@ -164,14 +153,11 @@ void FiltersProperRenderer::setFilter(obs_source_t *filter)
         nullptr,
         0
     );
-
     obs_data_release(settings);
 
     propertiesView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     propertiesView->setMinimumWidth(0);
-
     propertiesView->setScrolling(false);
-
     mainLayout->addWidget(propertiesView);
 }
 
@@ -179,6 +165,5 @@ void FiltersProperRenderer::updateValues()
 {
     if (!currentFilter || !propertiesView)
         return;
-
     propertiesView->ReloadProperties();
 }

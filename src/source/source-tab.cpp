@@ -1,5 +1,5 @@
 #include "source-tab.hpp"
-#include "editor-model.hpp"
+#include "workflow-model.hpp"
 
 #include "src/widgets/header.hpp"
 #include "src/widgets/box.hpp"
@@ -38,7 +38,7 @@ static const char* presetColorsARGB[9] = {
     "#55000000"
 };
 
-SourceTab::SourceTab(EditorModel *model, QWidget *parent)
+SourceTab::SourceTab(WorkflowModel *model, QWidget *parent)
     : QWidget(parent)
     , model(model)
 {
@@ -48,20 +48,17 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
     auto *scrollArea = new QScrollArea(this);
     scrollArea->setWidgetResizable(true);
     scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-
     auto *scrollWidget = new QWidget(scrollArea);
     auto *mainLayout = new QVBoxLayout(scrollWidget);
 
     mainLayout->setContentsMargins(8, 8, 8, 8);
     mainLayout->setSpacing(4);
-
     scrollArea->setWidget(scrollWidget);
     outerLayout->addWidget(scrollArea);
 
     copyPaste = new CopyPaste(this);
     copyPaste->setModel(model);
     mainLayout->addWidget(copyPaste);
-
     sourceColor = new SourceColor(this);
     mainLayout->addWidget(sourceColor);
 
@@ -69,7 +66,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
     this, [this, model](int preset) {
         if (!model)
             return;
-
         model->applyColorPresetToSelection(preset);
     });
 
@@ -81,7 +77,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
             QColorDialog *dlg = new QColorDialog(this);
             dlg->setAttribute(Qt::WA_DeleteOnClose);
             dlg->setOption(QColorDialog::ShowAlphaChannel);
-
             const QColor initial = model->currentItemColor();
             dlg->setCurrentColor(initial.isValid() ? initial : QColor("#55FF0000"));
 
@@ -89,13 +84,11 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
                 this, [this](const QColor &c) {
                     applyCustomColor(c);
                 });
-
             dlg->open();
         });
 
     transitions = new Transitions(model, this);
     mainLayout->addWidget(transitions);
-
     imageSettings = new ImageSettings(this);
     imageSettings->setModel(model);
     mainLayout->addWidget(imageSettings);
@@ -105,7 +98,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
                 obs_source_t *src = model->selectedSource();
                 if (!src)
                     return;
-
                 const char *name = obs_source_get_name(src);
 
                 obs_frontend_open_projector(
@@ -121,7 +113,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
                 obs_source_t *src = model->selectedSource();
                 if (!src)
                     return;
-
                 const char *name = obs_source_get_name(src);
 
                 obs_frontend_open_projector(
@@ -140,7 +131,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
                 obs_sceneitem_t *item = model->selectedItem();
                 if (!item)
                     return;
-
                 obs_scale_type filter = OBS_SCALE_DISABLE;
 
                 if (value == "disable")
@@ -155,7 +145,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
                     filter = OBS_SCALE_LANCZOS;
                 else if (value == "area")
                     filter = OBS_SCALE_AREA;
-
                 obs_scale_type old = obs_sceneitem_get_scale_filter(item);
                 if (old == filter)
                     return;
@@ -173,7 +162,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
                 obs_sceneitem_t *item = model->selectedItem();
                 if (!item)
                     return;
-
                 obs_blending_type mode = OBS_BLEND_NORMAL;
 
                 switch (index) {
@@ -185,7 +173,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
                 case 5: mode = OBS_BLEND_LIGHTEN;    break;
                 case 6: mode = OBS_BLEND_DARKEN;     break;
                 }
-
                 obs_blending_type old = obs_sceneitem_get_blending_mode(item);
                 if (old == mode)
                     return;
@@ -203,14 +190,12 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
                 obs_sceneitem_t *item = model->selectedItem();
                 if (!item)
                     return;
-
                 obs_blending_method method = OBS_BLEND_METHOD_DEFAULT;
 
                 switch (index) {
                 case 0: method = OBS_BLEND_METHOD_DEFAULT;   break;
                 case 1: method = OBS_BLEND_METHOD_SRGB_OFF;  break;
                 }
-
                 obs_blending_method old = obs_sceneitem_get_blending_method(item);
                 if (old == method)
                     return;
@@ -223,7 +208,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
     videoSettings = new VideoSettings(this);
     videoSettings->setModel(model);
     mainLayout->addWidget(videoSettings);
-
     audioSettings = new AudioSettings(this);
     mainLayout->addWidget(audioSettings);
 
@@ -231,7 +215,6 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
             this, [this](const QString &undoKey) {
                 if (!this->model)
                     return;
-
                 obs_source_t *src = this->model->selectedSource();
                 if (!src)
                     return;
@@ -239,22 +222,18 @@ SourceTab::SourceTab(EditorModel *model, QWidget *parent)
                 obs_data_t *before = this->model->captureAudioState(src);
                 this->audioSettings->saveToSource(src);
                 obs_data_t *after = this->model->captureAudioState(src);
-
                 this->model->pushAudioUndo(undoKey.toUtf8().constData(),
                                            before, after, true);
 
                 obs_data_release(before);
                 obs_data_release(after);
             });
-
-
     mainLayout->addStretch();
 
     if (model) {
-        connect(model, &EditorModel::modelUpdated,
+        connect(model, &WorkflowModel::modelUpdated,
                 this, &SourceTab::refreshUI);
     }
-
     refreshUI();
 }
 
@@ -262,7 +241,6 @@ void SourceTab::refreshUI()
 {
     if (!model)
         return;
-
     obs_source_t *src = model->selectedSource();
 
     if (!src) {
@@ -276,7 +254,6 @@ void SourceTab::refreshUI()
         copyPaste->refreshStates();
         return;
     }
-
     setContainerVisible(sourceColor, true);
     setContainerVisible(copyPaste, true);
     copyPaste->refreshStates();
@@ -296,7 +273,6 @@ void SourceTab::refreshUI()
             case OBS_SCALE_AREA:      key = "area";     break;
             default:                  key = "disable";  break;
             }
-
             imageSettings->setScaleFiltering(key);
         }
     }
@@ -339,14 +315,12 @@ void SourceTab::refreshUI()
             imageSettings->blendingMethodCombo->setCurrentIndex(index);
         }
     }
-
     QString type = model->sourceType();
     uint32_t flags = obs_source_get_output_flags(src);
 
     bool hasVideo = flags & OBS_SOURCE_VIDEO;
     bool hasAudio = flags & OBS_SOURCE_AUDIO;
     bool isAsync  = flags & OBS_SOURCE_ASYNC;
-
     bool isText  = (type == "text_gdiplus" || type == "text_ft2_source");
     bool isScene = (type == "scene");
     bool isGroup = (type == "group");
@@ -358,7 +332,6 @@ void SourceTab::refreshUI()
         isScene ||
         isGroup ||
         type == "browser_source";
-
     bool showImage = isVisual;
     bool showAudio = hasAudio;
 
@@ -366,7 +339,6 @@ void SourceTab::refreshUI()
         (type == "ffmpeg_source" ||
          type == "vlc_source"    ||
          type == "dshow_input");
-
     bool showTransitions = isVisual;
 
     setContainerVisible(imageSettings, showImage);
@@ -376,7 +348,6 @@ void SourceTab::refreshUI()
 
     if (showAudio)
         audioSettings->loadFromSource(src);
-
     if (sourceColor) {
         int preset = model->currentItemPreset();
         sourceColor->setCurrentPreset(preset - 1);
@@ -385,7 +356,6 @@ void SourceTab::refreshUI()
             model->currentItemColor().isValid() || preset > 0;
         sourceColor->setTrashEnabled(hasColor);
     }
-
     copyPaste->refreshStates();
 }
 
@@ -396,7 +366,6 @@ void SourceTab::setContainerVisible(QWidget *box, bool wantVisible)
 
     QPropertyAnimation *prev = boxAnims.value(box, nullptr);
     const bool movingHide = prev && prev->endValue().toInt() == 0;
-
     if (wantVisible) {
         if (!box->isHidden() && !movingHide)
             return;
@@ -441,7 +410,6 @@ void SourceTab::startBoxAnim(QWidget *box, int from, int to, bool hideAtEnd)
                     box->hide();
                 box->setMaximumHeight(QWIDGETSIZE_MAX);
             });
-
     boxAnims.insert(box, anim);
     anim->start();
 }
@@ -450,6 +418,5 @@ void SourceTab::applyCustomColor(const QColor &color)
 {
     if (!model)
         return;
-
     model->applyCustomColorToSelection(color);
 }

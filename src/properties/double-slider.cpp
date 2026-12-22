@@ -13,7 +13,6 @@ void DoubleSlider::setDoubleConstraints(double newMin, double newMax, double new
 	minVal = newMin;
 	maxVal = newMax;
 	minStep = newStep;
-
 	double total = maxVal - minVal;
 	int intMax = int(total / minStep);
 

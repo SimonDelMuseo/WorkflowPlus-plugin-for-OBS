@@ -6,13 +6,10 @@
 #include <QPaintEvent>
 #include <QPainter>
 
-
-
 class MenuContext : public FontMenu
 {
 public:
     explicit MenuContext(NoteEditActions *acts, QWidget *parent = nullptr);
-
     void paintEvent(QPaintEvent *event) override
     {
         QMenu::paintEvent(event);

@@ -22,13 +22,11 @@ class FilterWindow : public QWidget {
 public:
     explicit FilterWindow(QWidget *parent = nullptr);
     ~FilterWindow() override;
-
     void setModel(FiltersModel *model, int filterIndex);
     void updateValues();
 
 protected:
     void closeEvent(QCloseEvent *event) override;
-
 private:
     FiltersModel *model = nullptr;
     int index = -1;
@@ -47,22 +45,17 @@ private:
     QCheckBox *btnVisible = nullptr;
     FilterNameEdit *nameEdit = nullptr;
     QPushButton *btnReset = nullptr;
-
     obs_source_t *currentFilter = nullptr;
-
     obs_source_t *currentOwner = nullptr;
 
     void refreshOwnerIcon();
-
     void commitRename();
-
     void onFilterVisibilityChanged(obs_source_t *filter, bool enabled);
     void onFilterRenamed(obs_source_t *filter);
 
     static void native_enable_cb(void *data, calldata_t *cd);
     static void native_rename_cb(void *data, calldata_t *cd);
     static void native_owner_rename_cb(void *data, calldata_t *cd);
-
     static int liveCount;
     static void frontend_cb(enum obs_frontend_event event, void *data);
 };

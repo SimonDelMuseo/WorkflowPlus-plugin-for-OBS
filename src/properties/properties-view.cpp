@@ -90,7 +90,6 @@ OBSPropertiesView::~OBSPropertiesView()
 		updateSignalSrc = nullptr;
 	}
 
-
 	auto &reg = ViewRegistry();
 	for (auto it = reg.begin(); it != reg.end(); ++it) {
 		if (it->data() == this) {
@@ -144,7 +143,6 @@ static inline long long color_to_int(QColor color)
 	auto shift = [&](unsigned val, int shift) {
 		return ((val & 0xff) << shift);
 	};
-
 	return shift(color.red(), 0) | shift(color.green(), 8) | shift(color.blue(), 16) | shift(color.alpha(), 24);
 }
 
@@ -152,7 +150,6 @@ static bool IsImmediateApplySource(void *obj)
 {
 	if (!obj)
 		return false;
-
 	const char *id = obs_source_get_unversioned_id((obs_source_t *)obj);
 	if (!id)
 		return false;
@@ -176,7 +173,6 @@ static bool IsContinuousMediaProp(obs_property_type type)
 }
 
 namespace {
-
 struct frame_rate_tag {
 	enum tag_type {
 		SIMPLE,
@@ -184,13 +180,10 @@ struct frame_rate_tag {
 		USER,
 	} type = SIMPLE;
 	const char *val = nullptr;
-
 	frame_rate_tag() = default;
-
 	explicit frame_rate_tag(tag_type type) : type(type) {}
 
 	explicit frame_rate_tag(const char *val) : type(USER), val(val) {}
-
 	static frame_rate_tag simple() { return frame_rate_tag{SIMPLE}; }
 	static frame_rate_tag rational() { return frame_rate_tag{RATIONAL}; }
 };
@@ -199,7 +192,6 @@ struct common_frame_rate {
 	const char *fps_name;
 	media_frames_per_second fps;
 };
-
 }
 
 Q_DECLARE_METATYPE(frame_rate_tag);
@@ -211,7 +203,6 @@ void OBSPropertiesView::ReloadProperties()
 		pendingRefresh = true;
 		return;
 	}
-
 	refreshing = true;
 
 	if (weakObj || rawObj) {
@@ -223,12 +214,10 @@ void OBSPropertiesView::ReloadProperties()
 		properties.reset(reloadCallback((void *)type.c_str()));
 		obs_properties_apply_settings(properties.get(), settings);
 	}
-
 	uint32_t flags = obs_properties_get_flags(properties.get());
 	deferUpdate = enableDefer && (flags & OBS_PROPERTIES_DEFER_UPDATE) != 0;
 
 	RefreshPropertiesNow();
-
 	refreshing = false;
 	FlushPendingRefresh();
 }
@@ -241,23 +230,19 @@ void OBSPropertiesView::RefreshPropertiesNow()
 
     int h, v, hend, vend;
     GetScrollPos(h, v, hend, vend);
-
     children.clear();
     if (widget)
         widget->deleteLater();
 
     widget = new QWidget();
     widget->setObjectName("PropertiesContainer");
-
     QFormLayout *layout = new QFormLayout;
     layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     widget->setLayout(layout);
 
     QSizePolicy mainPolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
     widget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
-
     layout->setLabelAlignment(Qt::AlignRight);
-
     obs_property_t *property = obs_properties_first(properties.get());
     bool hasNoProperties = !property;
 
@@ -265,19 +250,16 @@ void OBSPropertiesView::RefreshPropertiesNow()
         AddProperty(property, layout);
         obs_property_next(&property);
     }
-
     setWidgetResizable(true);
     setWidget(widget);
 
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
     setMinimumWidth(0);
-
     adjustSize();
     SetScrollPos(h, v, hend, vend);
 
     if (disableScrolling) {
         setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-
         const int contentH = widget ? widget->sizeHint().height() : 0;
         if (contentH > 0)
             setFixedHeight(contentH);
@@ -298,7 +280,6 @@ void OBSPropertiesView::RefreshPropertiesNow()
         QLabel *noPropertiesLabel = new QLabel(NO_PROPERTIES_STRING);
         layout->addWidget(noPropertiesLabel);
     }
-
     emit PropertiesRefreshed();
 }
 
@@ -319,7 +300,6 @@ void OBSPropertiesView::FlushPendingRefresh()
 {
 	if (!pendingRefresh)
 		return;
-
 	pendingRefresh = false;
 	QMetaObject::invokeMethod(this, "RefreshProperties", Qt::QueuedConnection);
 }
@@ -374,9 +354,7 @@ OBSPropertiesView::OBSPropertiesView(OBSData settings_, obs_object_t *obj,
 
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     setMinimumWidth(0);
-
     ConnectUpdatePropertiesSignal();
-
     QMetaObject::invokeMethod(this, "ReloadProperties", Qt::QueuedConnection);
 }
 
@@ -398,7 +376,6 @@ OBSPropertiesView::OBSPropertiesView(OBSData settings_, void *obj,
 
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     setMinimumWidth(0);
-
     QMetaObject::invokeMethod(this, "ReloadProperties", Qt::QueuedConnection);
 }
 
@@ -416,7 +393,6 @@ OBSPropertiesView::OBSPropertiesView(OBSData settings_, const char *type_,
 
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     setMinimumWidth(0);
-
     QMetaObject::invokeMethod(this, "ReloadProperties", Qt::QueuedConnection);
 }
 
@@ -430,7 +406,6 @@ void OBSPropertiesView::ConnectUpdatePropertiesSignal()
     signal_handler_t *sh = obs_source_get_signal_handler((obs_source_t *)obj);
     if (!sh)
         return;
-
     updateSignalSrc = obs_source_get_ref((obs_source_t *)obj);
     signal_handler_connect(sh, "update_properties", UpdatePropertiesSignalCb, this);
 }
@@ -468,7 +443,6 @@ QWidget *OBSPropertiesView::NewWidget(obs_property_t *prop, Sender *widget, void
 	WidgetInfo *info = new WidgetInfo(this, prop, widget);
 	QObject::connect(widget, signal, info, &WidgetInfo::ControlChanged);
 	children.emplace_back(info);
-
 	widget->setToolTip(QT_UTF8(long_desc));
 	return widget;
 }
@@ -479,7 +453,6 @@ QWidget *OBSPropertiesView::AddCheckbox(obs_property_t *prop)
 	const char *desc = obs_property_description(prop);
 	const char *long_desc = obs_property_long_description(prop);
 	bool val = obs_data_get_bool(settings, name);
-
 	QCheckBox *checkbox = new QCheckBox(QT_UTF8(desc));
 	checkbox->setCheckState(val ? Qt::Checked : Qt::Unchecked);
 
@@ -492,13 +465,11 @@ QWidget *OBSPropertiesView::AddCheckbox(obs_property_t *prop)
 	if (!long_desc) {
 		return widget;
 	}
-
 	QString file = !obs_frontend_is_theme_dark() ? ":/res/images/help.svg" : ":/res/images/help_light.svg";
 
 	IconLabel *help = new IconLabel(checkbox);
 	help->setIcon(QIcon(file));
 	help->setToolTip(long_desc);
-
 #ifdef __APPLE__
 	checkbox->setAttribute(Qt::WA_LayoutUsesWidgetRect);
 #endif
@@ -512,7 +483,6 @@ QWidget *OBSPropertiesView::AddCheckbox(obs_property_t *prop)
 	layout->addWidget(checkbox);
 	layout->addWidget(help);
 	widget->setLayout(layout);
-
 	return widget;
 }
 
@@ -538,7 +508,6 @@ QWidget *OBSPropertiesView::AddText(obs_property_t *prop, QFormLayout *layout, Q
 		show->setCheckable(true);
 		edit->setText(QT_UTF8(val));
 		edit->setEchoMode(QLineEdit::Password);
-
 		subLayout->addWidget(edit);
 		subLayout->addWidget(show);
 
@@ -547,10 +516,8 @@ QWidget *OBSPropertiesView::AddText(obs_property_t *prop, QFormLayout *layout, Q
 		connect(show, &QAbstractButton::toggled, show,
 			[=](bool hide) { show->setText(hide ? tr("Hide") : tr("Show")); });
 		children.emplace_back(info);
-
 		label = new QLabel(QT_UTF8(obs_property_description(prop)));
 		layout->addRow(label, subLayout);
-
 		edit->setToolTip(QT_UTF8(obs_property_long_description(prop)));
 
 		connect(edit, &QLineEdit::textEdited, info, &WidgetInfo::ControlChanged);
@@ -559,7 +526,6 @@ QWidget *OBSPropertiesView::AddText(obs_property_t *prop, QFormLayout *layout, Q
 		QString desc = QT_UTF8(obs_property_description(prop));
 		const char *long_desc = obs_property_long_description(prop);
 		obs_text_info_type info_type = obs_property_text_info_type(prop);
-
 		QLabel *info_label = new QLabel(QT_UTF8(val));
 
 		if (info_label->text().isEmpty() && long_desc == NULL) {
@@ -579,7 +545,6 @@ QWidget *OBSPropertiesView::AddText(obs_property_t *prop, QFormLayout *layout, Q
 		} else if (long_desc != NULL) {
 			info_label->setText(QT_UTF8(long_desc));
 		}
-
 		info_label->setOpenExternalLinks(true);
 		info_label->setWordWrap(obs_property_text_info_word_wrap(prop));
 
@@ -590,20 +555,16 @@ QWidget *OBSPropertiesView::AddText(obs_property_t *prop, QFormLayout *layout, Q
 
 		if (label)
 			label->setObjectName(info_label->objectName());
-
 		WidgetInfo *info = new WidgetInfo(this, prop, info_label);
 		children.emplace_back(info);
 
 		layout->addRow(label, info_label);
-
 		return nullptr;
 	}
-
 	QLineEdit *edit = new QLineEdit();
 
 	edit->setText(QT_UTF8(val));
 	edit->setToolTip(QT_UTF8(obs_property_long_description(prop)));
-
 	return NewWidget(prop, edit, &QLineEdit::textEdited);
 }
 
@@ -623,14 +584,12 @@ void OBSPropertiesView::AddPath(obs_property_t *prop, QFormLayout *layout, QLabe
 	edit->setText(QT_UTF8(val));
 	edit->setReadOnly(true);
 	edit->setToolTip(QT_UTF8(obs_property_long_description(prop)));
-
 	subLayout->addWidget(edit);
 	subLayout->addWidget(button);
 
 	WidgetInfo *info = new WidgetInfo(this, prop, edit);
 	connect(button, &QPushButton::clicked, info, &WidgetInfo::ControlChanged);
 	children.emplace_back(info);
-
 	*label = new QLabel(QT_UTF8(obs_property_description(prop)));
 	layout->addRow(*label, subLayout);
 }
@@ -643,7 +602,6 @@ void OBSPropertiesView::AddInt(obs_property_t *prop, QFormLayout *layout, QLabel
 	const char *name = obs_property_name(prop);
 	int val = (int)obs_data_get_int(settings, name);
 	QSpinBox *spin = new SpinBoxIgnoreScroll();
-
 	spin->setEnabled(obs_property_enabled(prop));
 
 	int minVal = obs_property_int_min(prop);
@@ -657,7 +615,6 @@ void OBSPropertiesView::AddInt(obs_property_t *prop, QFormLayout *layout, QLabel
 	spin->setValue(val);
 	spin->setToolTip(QT_UTF8(obs_property_long_description(prop)));
 	spin->setSuffix(QT_UTF8(suffix));
-
 	WidgetInfo *info = new WidgetInfo(this, prop, spin);
 	children.emplace_back(info);
 
@@ -674,11 +631,9 @@ void OBSPropertiesView::AddInt(obs_property_t *prop, QFormLayout *layout, QLabel
 		connect(slider, &QSlider::valueChanged, spin, &QSpinBox::setValue);
 		connect(spin, &QSpinBox::valueChanged, slider, &QSlider::setValue);
 	}
-
 	connect(spin, &QSpinBox::valueChanged, info, &WidgetInfo::ControlChanged);
 
 	subLayout->addWidget(spin);
-
 	*label = new QLabel(QT_UTF8(obs_property_description(prop)));
 	layout->addRow(*label, subLayout);
 }
@@ -691,7 +646,6 @@ void OBSPropertiesView::AddFloat(obs_property_t *prop, QFormLayout *layout, QLab
 	const char *name = obs_property_name(prop);
 	double val = obs_data_get_double(settings, name);
 	QDoubleSpinBox *spin = new QDoubleSpinBox();
-
 	if (!obs_property_enabled(prop))
 		spin->setEnabled(false);
 
@@ -713,7 +667,6 @@ void OBSPropertiesView::AddFloat(obs_property_t *prop, QFormLayout *layout, QLab
 	spin->setValue(val);
 	spin->setToolTip(QT_UTF8(obs_property_long_description(prop)));
 	spin->setSuffix(QT_UTF8(suffix));
-
 	WidgetInfo *info = new WidgetInfo(this, prop, spin);
 	children.emplace_back(info);
 
@@ -726,11 +679,9 @@ void OBSPropertiesView::AddFloat(obs_property_t *prop, QFormLayout *layout, QLab
 		connect(slider, &DoubleSlider::doubleValChanged, spin, &QDoubleSpinBox::setValue);
 		connect(spin, &QDoubleSpinBox::valueChanged, slider, &DoubleSlider::setDoubleVal);
 	}
-
 	connect(spin, &QDoubleSpinBox::valueChanged, info, &WidgetInfo::ControlChanged);
 
 	subLayout->addWidget(spin);
-
 	*label = new QLabel(QT_UTF8(obs_property_description(prop)));
 	layout->addRow(*label, subLayout);
 }
@@ -759,12 +710,10 @@ static void AddComboItem(QComboBox *combo, obs_property_t *prop, size_t idx)
 {
 	const char *name = obs_property_list_item_name(prop, idx);
 	QVariant var = propertyListToQVariant(prop, idx);
-
 	combo->addItem(QT_UTF8(name), var);
 
 	if (!obs_property_list_item_disabled(prop, idx))
 		return;
-
 	int index = combo->findText(QT_UTF8(name));
 	if (index < 0)
 		return;
@@ -772,7 +721,6 @@ static void AddComboItem(QComboBox *combo, obs_property_t *prop, size_t idx)
 	QStandardItemModel *model = dynamic_cast<QStandardItemModel *>(combo->model());
 	if (!model)
 		return;
-
 	QStandardItem *item = model->item(index);
 	item->setFlags(Qt::NoItemFlags);
 }
@@ -832,14 +780,12 @@ QWidget *OBSPropertiesView::AddList(obs_property_t *prop, bool &warning)
 	obs_combo_type type = obs_property_list_type(prop);
 	obs_combo_format format = obs_property_list_format(prop);
 	size_t count = obs_property_list_item_count(prop);
-
 	QVariant value = from_obs_data(settings, name, format);
 
 	if (type == OBS_COMBO_TYPE_RADIO) {
 		QButtonGroup *buttonGroup = new QButtonGroup();
 		QFormLayout *subLayout = new QFormLayout();
 		subLayout->setContentsMargins(0, 0, 0, 0);
-
 		for (size_t idx = 0; idx < count; idx++)
 			AddRadioItem(buttonGroup, subLayout, prop, value, idx);
 
@@ -856,14 +802,12 @@ QWidget *OBSPropertiesView::AddList(obs_property_t *prop, bool &warning)
 	}
 
 	int idx = -1;
-
 	QComboBox *combo = new QComboBox();
 	for (size_t i = 0; i < count; i++)
 		AddComboItem(combo, prop, i);
 
 	if (type == OBS_COMBO_TYPE_EDITABLE)
 		combo->setEditable(true);
-
 	combo->setMaxVisibleItems(40);
 	combo->setToolTip(QT_UTF8(obs_property_long_description(prop)));
 
@@ -875,7 +819,6 @@ QWidget *OBSPropertiesView::AddList(obs_property_t *prop, bool &warning)
 
 	if (type == OBS_COMBO_TYPE_EDITABLE)
 		return NewWidget(prop, combo, &QComboBox::editTextChanged);
-
 	if (idx != -1)
 		combo->setCurrentIndex(idx);
 
@@ -896,14 +839,12 @@ QWidget *OBSPropertiesView::AddList(obs_property_t *prop, bool &warning)
 
 	QAbstractItemModel *model = combo->model();
 	warning = idx != -1 && model->flags(model->index(idx, 0)) == Qt::NoItemFlags;
-
 	WidgetInfo *info = new WidgetInfo(this, prop, combo);
 	connect(combo, &QComboBox::currentIndexChanged, info, &WidgetInfo::ControlChanged);
 	children.emplace_back(info);
 
 	if (count && idx == -1)
 		info->ControlChanged();
-
 	return combo;
 }
 
@@ -912,9 +853,7 @@ static void NewButton(QLayout *layout, WidgetInfo *info, const char *themeIcon, 
 	QPushButton *button = new QPushButton();
 	button->setProperty("class", "btn-tool " + QString(themeIcon));
 	button->setFlat(true);
-
 	QObject::connect(button, &QPushButton::clicked, info, method);
-
 	layout->addWidget(button);
 }
 
@@ -924,7 +863,6 @@ void OBSPropertiesView::AddEditableList(obs_property_t *prop, QFormLayout *layou
 	OBSDataArrayAutoRelease array = obs_data_get_array(settings, name);
 	QListWidget *list = new QListWidget();
 	size_t count = obs_data_array_count(array);
-
 	if (!obs_property_enabled(prop))
 		list->setEnabled(false);
 
@@ -946,9 +884,7 @@ void OBSPropertiesView::AddEditableList(obs_property_t *prop, QFormLayout *layou
 		}
 		list_item->setData(Qt::UserRole, uuid);
 	}
-
 	WidgetInfo *info = new WidgetInfo(this, prop, list);
-
 	list->setDragDropMode(QAbstractItemView::InternalMove);
 	connect(list->model(), &QAbstractItemModel::rowsMoved, info, [info]() { info->EditableListChanged(); });
 
@@ -959,13 +895,11 @@ void OBSPropertiesView::AddEditableList(obs_property_t *prop, QFormLayout *layou
 	NewButton(sideLayout, info, "icon-up", &WidgetInfo::EditListUp);
 	NewButton(sideLayout, info, "icon-down", &WidgetInfo::EditListDown);
 	sideLayout->addStretch(0);
-
 	QHBoxLayout *subLayout = new QHBoxLayout();
 	subLayout->addWidget(list);
 	subLayout->addLayout(sideLayout);
 
 	children.emplace_back(info);
-
 	label = new QLabel(QT_UTF8(obs_property_description(prop)));
 	layout->addRow(label, subLayout);
 }
@@ -992,7 +926,6 @@ void OBSPropertiesView::AddColorInternal(obs_property_t *prop, QFormLayout *layo
 		button->setEnabled(false);
 		colorLabel->setEnabled(false);
 	}
-
 	button->setText(tr("Basic.PropertiesWindow.SelectColor"));
 	button->setToolTip(QT_UTF8(obs_property_long_description(prop)));
 
@@ -1016,14 +949,12 @@ void OBSPropertiesView::AddColorInternal(obs_property_t *prop, QFormLayout *layo
 
 	QHBoxLayout *subLayout = new QHBoxLayout;
 	subLayout->setContentsMargins(0, 0, 0, 0);
-
 	subLayout->addWidget(colorLabel);
 	subLayout->addWidget(button);
 
 	WidgetInfo *info = new WidgetInfo(this, prop, colorLabel);
 	connect(button, &QPushButton::clicked, info, &WidgetInfo::ControlChanged);
 	children.emplace_back(info);
-
 	label = new QLabel(QT_UTF8(obs_property_description(prop)));
 	layout->addRow(label, subLayout);
 }
@@ -1088,7 +1019,6 @@ void OBSPropertiesView::AddFont(obs_property_t *prop, QFormLayout *layout, QLabe
 
 	font = fontLabel->font();
 	MakeQFont(font_obj, font, true);
-
 	button->setText(tr("Basic.PropertiesWindow.SelectFont"));
 	button->setToolTip(QT_UTF8(obs_property_long_description(prop)));
 
@@ -1100,20 +1030,17 @@ void OBSPropertiesView::AddFont(obs_property_t *prop, QFormLayout *layout, QLabe
 
 	QHBoxLayout *subLayout = new QHBoxLayout;
 	subLayout->setContentsMargins(0, 0, 0, 0);
-
 	subLayout->addWidget(fontLabel);
 	subLayout->addWidget(button);
 
 	WidgetInfo *info = new WidgetInfo(this, prop, fontLabel);
 	connect(button, &QPushButton::clicked, info, &WidgetInfo::ControlChanged);
 	children.emplace_back(info);
-
 	label = new QLabel(QT_UTF8(obs_property_description(prop)));
 	layout->addRow(label, subLayout);
 }
 
 namespace std {
-
 template<> struct default_delete<obs_data_t> {
 	void operator()(obs_data_t *data) { obs_data_release(data); }
 };
@@ -1121,7 +1048,6 @@ template<> struct default_delete<obs_data_t> {
 template<> struct default_delete<obs_data_item_t> {
 	void operator()(obs_data_item_t *item) { obs_data_item_release(&item); }
 };
-
 }
 
 template<typename T> static double make_epsilon(T val)
@@ -1139,7 +1065,6 @@ static bool matches_range(media_frames_per_second &match, media_frames_per_secon
 		match = fps;
 		return true;
 	}
-
 	return false;
 }
 
@@ -1158,7 +1083,6 @@ static bool matches_ranges(media_frames_per_second &best_match, media_frames_per
 
 		if (matches_range(best_match, fps, pair))
 			return true;
-
 		if (exact)
 			continue;
 
@@ -1176,7 +1100,6 @@ static bool matches_ranges(media_frames_per_second &best_match, media_frames_per
 			continue;
 		}
 	}
-
 	return match;
 }
 
@@ -1208,7 +1131,6 @@ static void UpdateSimpleFPSSelection(OBSFrameRatePropertyWidget *fpsProps, const
 		auto variant = combo->itemData(i);
 		if (!variant.canConvert<media_frames_per_second>())
 			continue;
-
 		auto fps = variant.value<media_frames_per_second>();
 		if (fps != *current_fps)
 			continue;
@@ -1216,7 +1138,6 @@ static void UpdateSimpleFPSSelection(OBSFrameRatePropertyWidget *fpsProps, const
 		combo->setCurrentIndex(i);
 		return;
 	}
-
 	combo->setCurrentIndex(0);
 }
 
@@ -1231,13 +1152,11 @@ static void AddFPSRanges(vector<common_frame_rate> &items, const frame_rate_rang
 			auto i_fps_val = media_frames_per_second_to_fps(i->fps);
 			if (fabsl(i_fps_val - fps_val) < 0.01)
 				return;
-
 			if (i_fps_val > fps_val)
 				continue;
 
 			break;
 		}
-
 		items.insert(i, {nullptr, fps});
 	};
 
@@ -1255,10 +1174,8 @@ static QWidget *CreateSimpleFPSValues(OBSFrameRatePropertyWidget *fpsProps, bool
 
 	auto layout = new QVBoxLayout{};
 	layout->setContentsMargins(0, 0, 0, 0);
-
 	auto items = vector<common_frame_rate>{};
 	items.reserve(sizeof(common_fps) / sizeof(common_frame_rate));
-
 	auto combo = fpsProps->simpleFPS = new QComboBox();
 
 	combo->addItem("", QVariant::fromValue(make_fps(0, 0)));
@@ -1266,10 +1183,8 @@ static QWidget *CreateSimpleFPSValues(OBSFrameRatePropertyWidget *fpsProps, bool
 		media_frames_per_second best_match{};
 		if (!matches_ranges(best_match, fps.fps, fpsProps->fps_ranges))
 			continue;
-
 		items.push_back({fps.fps_name, best_match});
 	}
-
 	AddFPSRanges(items, fpsProps->fps_ranges);
 
 	for (const auto &item : items) {
@@ -1287,7 +1202,6 @@ static QWidget *CreateSimpleFPSValues(OBSFrameRatePropertyWidget *fpsProps, bool
 
 	layout->addWidget(combo, 0, Qt::AlignTop);
 	widget->setLayout(layout);
-
 	return widget;
 }
 
@@ -1309,7 +1223,6 @@ static void UpdateRationalFPSWidgets(OBSFrameRatePropertyWidget *fpsProps, const
 		auto idx = variant.value<size_t>();
 		if (fpsProps->fps_ranges.size() < idx)
 			continue;
-
 		media_frames_per_second match{};
 		if (!matches_range(match, *current_fps, fpsProps->fps_ranges[idx]))
 			continue;
@@ -1317,7 +1230,6 @@ static void UpdateRationalFPSWidgets(OBSFrameRatePropertyWidget *fpsProps, const
 		combo->setCurrentIndex(i);
 		break;
 	}
-
 	fpsProps->numEdit->setValue(current_fps->numerator);
 	fpsProps->denEdit->setValue(current_fps->denominator);
 }
@@ -1327,14 +1239,12 @@ static QWidget *CreateRationalFPS(OBSFrameRatePropertyWidget *fpsProps, bool &se
 {
 	auto widget = new QWidget{};
 	widget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-
 	auto layout = new QFormLayout{};
 	layout->setContentsMargins(0, 0, 0, 0);
 	layout->setSpacing(4);
 
 	auto str = QObject::tr("Basic.PropertiesView.FPS.ValidFPSRanges");
 	auto rlabel = new QLabel{str};
-
 	auto combo = fpsProps->fpsRange = new QComboBox();
 	auto convert_fps = media_frames_per_second_to_fps;
 
@@ -1342,7 +1252,6 @@ static QWidget *CreateRationalFPS(OBSFrameRatePropertyWidget *fpsProps, bool &se
 		auto &pair = fpsProps->fps_ranges[i];
 		combo->addItem(QString{"%1 - %2"}.arg(convert_fps(pair.first)).arg(convert_fps(pair.second)),
 			       QVariant::fromValue(i));
-
 		media_frames_per_second match;
 		if (!current_fps || !matches_range(match, *current_fps, pair))
 			continue;
@@ -1350,12 +1259,10 @@ static QWidget *CreateRationalFPS(OBSFrameRatePropertyWidget *fpsProps, bool &se
 		combo->setCurrentIndex(combo->count() - 1);
 		selected = true;
 	}
-
 	layout->addRow(rlabel, combo);
 
 	auto num_edit = fpsProps->numEdit = new SpinBoxIgnoreScroll{};
 	auto den_edit = fpsProps->denEdit = new SpinBoxIgnoreScroll{};
-
 	num_edit->setRange(0, INT_MAX);
 	den_edit->setRange(0, INT_MAX);
 
@@ -1366,9 +1273,7 @@ static QWidget *CreateRationalFPS(OBSFrameRatePropertyWidget *fpsProps, bool &se
 
 	layout->addRow(QObject::tr("Basic.Settings.Video.Numerator"), num_edit);
 	layout->addRow(QObject::tr("Basic.Settings.Video.Denominator"), den_edit);
-
 	widget->setLayout(layout);
-
 	return widget;
 }
 
@@ -1379,7 +1284,6 @@ static OBSFrameRatePropertyWidget *CreateFrameRateWidget(obs_property_t *prop, b
 	auto widget = new OBSFrameRatePropertyWidget{};
 	auto hlayout = new QHBoxLayout{};
 	hlayout->setContentsMargins(0, 0, 0, 0);
-
 	swap(widget->fps_ranges, fps_ranges);
 
 	auto combo = widget->modeSelect = new QComboBox();
@@ -1388,7 +1292,6 @@ static OBSFrameRatePropertyWidget *CreateFrameRateWidget(obs_property_t *prop, b
 		       QVariant::fromValue(frame_rate_tag::rational()));
 
 	combo->setToolTip(QT_UTF8(obs_property_long_description(prop)));
-
 	auto num = obs_property_frame_rate_options_count(prop);
 	if (num)
 		combo->insertSeparator(combo->count());
@@ -1398,32 +1301,26 @@ static OBSFrameRatePropertyWidget *CreateFrameRateWidget(obs_property_t *prop, b
 		auto name = obs_property_frame_rate_option_name(prop, i);
 		auto desc = obs_property_frame_rate_option_description(prop, i);
 		combo->addItem(desc, QVariant::fromValue(frame_rate_tag{name}));
-
 		if (!name || !option || string(name) != option)
 			continue;
 
 		option_found = true;
 		combo->setCurrentIndex(combo->count() - 1);
 	}
-
 	hlayout->addWidget(combo, 0, Qt::AlignTop);
-
 	auto stack = widget->modeDisplay = new QStackedWidget{};
 
 	bool match_found = option_found;
 	auto AddWidget = [&](decltype(CreateRationalFPS) func) {
 		bool selected = false;
 		stack->addWidget(func(widget, selected, current_fps));
-
 		if (match_found || !selected)
 			return;
-
 		match_found = true;
 
 		stack->setCurrentIndex(stack->count() - 1);
 		combo->setCurrentIndex(stack->count() - 1);
 	};
-
 	AddWidget(CreateSimpleFPSValues);
 	AddWidget(CreateRationalFPS);
 	stack->addWidget(new QWidget{});
@@ -1436,12 +1333,10 @@ static OBSFrameRatePropertyWidget *CreateFrameRateWidget(obs_property_t *prop, b
 		combo->setCurrentIndex(idx);
 		warning = true;
 	}
-
 	hlayout->addWidget(stack, 0, Qt::AlignTop);
 
 	auto label_area = widget->labels = new QWidget{};
 	label_area->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-
 	auto vlayout = new QVBoxLayout{};
 	vlayout->setContentsMargins(0, 0, 0, 0);
 
@@ -1452,7 +1347,6 @@ static OBSFrameRatePropertyWidget *CreateFrameRateWidget(obs_property_t *prop, b
 
 	min_label->setHidden(true);
 	max_label->setHidden(true);
-
 	auto flags = Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard;
 	min_label->setTextInteractionFlags(flags);
 	max_label->setTextInteractionFlags(flags);
@@ -1464,9 +1358,7 @@ static OBSFrameRatePropertyWidget *CreateFrameRateWidget(obs_property_t *prop, b
 	label_area->setLayout(vlayout);
 
 	hlayout->addWidget(label_area, 0, Qt::AlignTop);
-
 	widget->setLayout(hlayout);
-
 	return widget;
 }
 
@@ -1494,12 +1386,10 @@ static void UpdateMinMaxLabels(OBSFrameRatePropertyWidget *w)
 		Hide(true);
 		return;
 	}
-
 	Hide(false);
 
 	auto min = w->fps_ranges[idx].first;
 	auto max = w->fps_ranges[idx].second;
-
 	w->minLabel->setText(QString("Min FPS: %1/%2").arg(min.numerator).arg(min.denominator));
 	w->maxLabel->setText(QString("Max FPS: %1/%2").arg(max.numerator).arg(max.denominator));
 }
@@ -1507,7 +1397,6 @@ static void UpdateMinMaxLabels(OBSFrameRatePropertyWidget *w)
 static void UpdateFPSLabels(OBSFrameRatePropertyWidget *w)
 {
 	UpdateMinMaxLabels(w);
-
 	unique_ptr<obs_data_item_t> obj{obs_data_item_byname(w->settings, w->name)};
 
 	media_frames_per_second fps{};
@@ -1518,7 +1407,6 @@ static void UpdateFPSLabels(OBSFrameRatePropertyWidget *w)
 	    obs_data_item_get_frames_per_second(obj.get(), &fps, nullptr))
 		valid_fps = &fps;
 	PRAGMA_WARN_POP
-
 	const char *option = nullptr;
 	obs_data_item_get_frames_per_second(obj.get(), nullptr, &option);
 
@@ -1530,7 +1418,6 @@ static void UpdateFPSLabels(OBSFrameRatePropertyWidget *w)
 
 		return;
 	}
-
 	w->currentFPS->setHidden(false);
 	w->timePerFrame->setHidden(false);
 
@@ -1542,7 +1429,6 @@ static void UpdateFPSLabels(OBSFrameRatePropertyWidget *w)
 
 	auto convert_to_fps = media_frames_per_second_to_fps;
 	auto convert_to_frame_interval = media_frames_per_second_to_frame_interval;
-
 	w->currentFPS->setText(QString("FPS: %1").arg(convert_to_fps(*valid_fps)));
 	w->timePerFrame->setText(QString("Frame Interval: %1 ms").arg(convert_to_frame_interval(*valid_fps) * 1000));
 }
@@ -1552,7 +1438,6 @@ void OBSPropertiesView::AddFrameRate(obs_property_t *prop, bool &warning, QFormL
 	const char *name = obs_property_name(prop);
 	bool enabled = obs_property_enabled(prop);
 	unique_ptr<obs_data_item_t> obj{obs_data_item_byname(settings, name)};
-
 	const char *option = nullptr;
 	obs_data_item_get_frames_per_second(obj.get(), nullptr, &option);
 
@@ -1570,9 +1455,7 @@ void OBSPropertiesView::AddFrameRate(obs_property_t *prop, bool &warning, QFormL
 
 	auto widget = CreateFrameRateWidget(prop, warning, option, valid_fps, fps_ranges);
 	auto info = new WidgetInfo(this, prop, widget);
-
 	widget->setToolTip(QT_UTF8(obs_property_long_description(prop)));
-
 	widget->name = name;
 	widget->settings = settings;
 
@@ -1583,16 +1466,12 @@ void OBSPropertiesView::AddFrameRate(obs_property_t *prop, bool &warning, QFormL
 	widget->denEdit->setEnabled(enabled);
 
 	label = widget->warningLabel = new QLabel{obs_property_description(prop)};
-
 	layout->addRow(label, widget);
-
 	children.emplace_back(info);
-
 	UpdateFPSLabels(widget);
 
 	auto stack = widget->modeDisplay;
 	auto combo = widget->modeSelect;
-
 	stack->setToolTip(QT_UTF8(obs_property_long_description(prop)));
 	combo->setToolTip(QT_UTF8(obs_property_long_description(prop)));
 
@@ -1604,7 +1483,6 @@ void OBSPropertiesView::AddFrameRate(obs_property_t *prop, bool &warning, QFormL
 
 		if (widget->updating)
 			return;
-
 		UpdateFPSLabels(widget);
 		emit info->ControlChanged();
 	});
@@ -1612,14 +1490,12 @@ void OBSPropertiesView::AddFrameRate(obs_property_t *prop, bool &warning, QFormL
 	connect(widget->simpleFPS, comboIndexChanged, info, [=](int) {
 		if (widget->updating)
 			return;
-
 		emit info->ControlChanged();
 	});
 
 	connect(widget->fpsRange, comboIndexChanged, info, [=](int) {
 		if (widget->updating)
 			return;
-
 		UpdateFPSLabels(widget);
 	});
 
@@ -1627,14 +1503,12 @@ void OBSPropertiesView::AddFrameRate(obs_property_t *prop, bool &warning, QFormL
 	connect(widget->numEdit, sbValueChanged, info, [=](int) {
 		if (widget->updating)
 			return;
-
 		emit info->ControlChanged();
 	});
 
 	connect(widget->denEdit, sbValueChanged, info, [=](int) {
 		if (widget->updating)
 			return;
-
 		emit info->ControlChanged();
 	});
 }
@@ -1651,7 +1525,6 @@ void OBSPropertiesView::AddGroup(obs_property_t *prop, QFormLayout *layout)
 	groupBox->setChecked(groupBox->isCheckable() ? val : true);
 	groupBox->setAccessibleName("group");
 	groupBox->setEnabled(obs_property_enabled(prop));
-
 	QFormLayout *subLayout = new QFormLayout();
 	subLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 	groupBox->setLayout(subLayout);
@@ -1662,12 +1535,10 @@ void OBSPropertiesView::AddGroup(obs_property_t *prop, QFormLayout *layout)
 		AddProperty(el, subLayout);
 		obs_property_next(&el);
 	}
-
 	layout->setWidget(layout->rowCount(), QFormLayout::ItemRole::SpanningRole, groupBox);
 
 	WidgetInfo *info = new WidgetInfo(this, prop, groupBox);
 	children.emplace_back(info);
-
 	connect(groupBox, &QGroupBox::toggled, info, &WidgetInfo::ControlChanged);
 }
 
@@ -1678,7 +1549,6 @@ void OBSPropertiesView::AddProperty(obs_property_t *property, QFormLayout *layou
 
 	if (!obs_property_visible(property))
 		return;
-
 	QLabel *label = nullptr;
 	QWidget *widget = nullptr;
 	bool warning = false;
@@ -1725,13 +1595,11 @@ void OBSPropertiesView::AddProperty(obs_property_t *property, QFormLayout *layou
 	case OBS_PROPERTY_COLOR_ALPHA:
 		AddColorAlpha(property, layout, label);
 	}
-
 	if (!widget && !label)
 		return;
 
 	if (!label && type != OBS_PROPERTY_BOOL && type != OBS_PROPERTY_BUTTON && type != OBS_PROPERTY_GROUP)
 		label = new QLabel(QT_UTF8(obs_property_description(property)));
-
 	if (label) {
 		if (warning)
 			label->setObjectName("errorLabel");
@@ -1740,21 +1608,18 @@ void OBSPropertiesView::AddProperty(obs_property_t *property, QFormLayout *layou
 			label->setMinimumWidth(minSize);
 			label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 		}
-
 		if (!obs_property_enabled(property))
 			label->setEnabled(false);
 	}
 
 	if (!widget)
 		return;
-
 	if (!obs_property_enabled(property))
 		widget->setEnabled(false);
 
 	QWidget *leftWidget = label;
 	if (obs_property_long_description(property) && label) {
 		QString file = !obs_frontend_is_theme_dark() ? ":/res/images/help.svg" : ":/res/images/help_light.svg";
-
 		QWidget *newWidget = new QWidget();
 		newWidget->setToolTip(obs_property_long_description(property));
 
@@ -1762,7 +1627,6 @@ void OBSPropertiesView::AddProperty(obs_property_t *property, QFormLayout *layou
 		boxLayout->setContentsMargins(0, 0, 0, 0);
 		boxLayout->setAlignment(Qt::AlignLeft);
 		boxLayout->setSpacing(0);
-
 		IconLabel *help = new IconLabel(newWidget);
 		help->setIcon(QIcon(file));
 		help->setToolTip(obs_property_long_description(property));
@@ -1771,7 +1635,6 @@ void OBSPropertiesView::AddProperty(obs_property_t *property, QFormLayout *layou
 		boxLayout->addWidget(help);
 		leftWidget = newWidget;
 	}
-
 	layout->addRow(leftWidget, widget);
 
 	if (!lastFocused.empty())
@@ -1793,7 +1656,6 @@ static bool FrameRateChangedVariant(const QVariant &variant, media_frames_per_se
 	fps = variant.value<media_frames_per_second>();
 	if (valid_fps && fps == *valid_fps)
 		return false;
-
 	obs_data_item_set_frames_per_second(&obj, fps, nullptr);
 	return true;
 }
@@ -1804,7 +1666,6 @@ static bool FrameRateChangedCommon(OBSFrameRatePropertyWidget *w, obs_data_item_
 	media_frames_per_second fps{};
 	if (!FrameRateChangedVariant(w->simpleFPS->currentData(), fps, obj, valid_fps))
 		return false;
-
 	UpdateRationalFPSWidgets(w, &fps);
 	return true;
 }
@@ -1814,7 +1675,6 @@ static bool FrameRateChangedRational(OBSFrameRatePropertyWidget *w, obs_data_ite
 {
 	auto num = w->numEdit->value();
 	auto den = w->denEdit->value();
-
 	auto fps = make_fps(num, den);
 	if (valid_fps && media_frames_per_second_is_valid(fps) && fps == *valid_fps)
 		return false;
@@ -1829,7 +1689,6 @@ static bool FrameRateChanged(QWidget *widget, const char *name, OBSData &setting
 	auto w = qobject_cast<OBSFrameRatePropertyWidget *>(widget);
 	if (!w)
 		return false;
-
 	auto variant = w->modeSelect->currentData();
 	if (!variant.canConvert<frame_rate_tag>())
 		return false;
@@ -1839,7 +1698,6 @@ static bool FrameRateChanged(QWidget *widget, const char *name, OBSData &setting
 	};
 	unique_ptr<void, decltype(StopUpdating)> signalGuard(static_cast<void *>(w), StopUpdating);
 	w->updating = true;
-
 	if (!obs_data_has_user_value(settings, name))
 		obs_data_set_obj(settings, name, nullptr);
 
@@ -1849,7 +1707,6 @@ static bool FrameRateChanged(QWidget *widget, const char *name, OBSData &setting
 		if (!obj_ptr)
 			obj.release();
 	};
-
 	const char *option = nullptr;
 	obs_data_item_get_frames_per_second(obj.get(), nullptr, &option);
 
@@ -1873,7 +1730,6 @@ static bool FrameRateChanged(QWidget *widget, const char *name, OBSData &setting
 	case frame_rate_tag::USER:
 		if (tag.val && option && strcmp(tag.val, option) == 0)
 			return false;
-
 		obs_data_item_set_frames_per_second(&obj_ptr, {}, tag.val);
 		break;
 	}
@@ -1910,7 +1766,6 @@ void WidgetInfo::TextChanged(const char *setting)
 		obs_data_set_string(view->settings, setting, QT_TO_UTF8(edit->toPlainText()));
 		return;
 	}
-
 	QLineEdit *edit = static_cast<QLineEdit *>(widget);
 	obs_data_set_string(view->settings, setting, QT_TO_UTF8(edit->text()));
 }
@@ -1921,18 +1776,14 @@ bool WidgetInfo::PathChanged(const char *setting)
 	obs_path_type type = obs_property_path_type(property);
 	const char *filter = obs_property_path_filter(property);
 	const char *default_path = obs_property_path_default_path(property);
-
 	QLineEdit *edit = static_cast<QLineEdit *>(widget);
-
 	QPointer<OBSPropertiesView> viewGuard(view);
 	QPointer<QLineEdit> editGuard(edit);
 
 	QString startDir = edit->text();
 	if (startDir.isEmpty())
 		startDir = default_path;
-
 	QString path;
-
 	view->inModalDialog = true;
 
 	if (type == OBS_PATH_DIRECTORY)
@@ -1941,7 +1792,6 @@ bool WidgetInfo::PathChanged(const char *setting)
 		path = OpenFile(view, QT_UTF8(desc), startDir, QT_UTF8(filter));
 	else if (type == OBS_PATH_FILE_SAVE)
 		path = SaveFile(view, QT_UTF8(desc), startDir, QT_UTF8(filter));
-
 	if (viewGuard)
 		viewGuard->inModalDialog = false;
 
@@ -1952,9 +1802,7 @@ bool WidgetInfo::PathChanged(const char *setting)
 
 	if (!viewGuard)
 		return false;
-
 	viewGuard->FlushPendingRefresh();
-
 	if (path.isEmpty() || !editGuard)
 		return false;
 
@@ -2010,7 +1858,6 @@ bool WidgetInfo::ColorChangedInternal(const char *setting, bool supportAlpha)
 	QColor::NameFormat format;
 
 	QColorDialog::ColorDialogOptions options;
-
 	if (supportAlpha) {
 		options |= QColorDialog::ShowAlphaChannel;
 	}
@@ -2018,13 +1865,11 @@ bool WidgetInfo::ColorChangedInternal(const char *setting, bool supportAlpha)
 #ifdef __linux__
 	options |= QColorDialog::DontUseNativeDialog;
 #endif
-
 	color = QColorDialog::getColor(color, view, QT_UTF8(desc), options);
 
 #ifdef __APPLE__
 	widget->window()->raise();
 #endif
-
 	if (!color.isValid())
 		return false;
 
@@ -2042,9 +1887,7 @@ bool WidgetInfo::ColorChangedInternal(const char *setting, bool supportAlpha)
 	label->setStyleSheet(QString("background-color :%1; color: %2;")
 				     .arg(palette.color(QPalette::Window).name(format))
 				     .arg(palette.color(QPalette::WindowText).name(format)));
-
 	obs_data_set_int(view->settings, setting, color_to_int(color));
-
 	return true;
 }
 
@@ -2066,7 +1909,6 @@ bool WidgetInfo::FontChanged(const char *setting)
 	QFont font;
 
 	QFontDialog::FontDialogOptions options;
-
 #ifndef _WIN32
 	options = QFontDialog::DontUseNativeDialog;
 #endif
@@ -2080,10 +1922,8 @@ bool WidgetInfo::FontChanged(const char *setting)
 		font = QFontDialog::getFont(&success, font, view, tr("Basic.PropertiesWindow.SelectFont.WindowTitle"),
 					    options);
 	}
-
 	if (!success)
 		return false;
-
 	font_obj = obs_data_create();
 
 	obs_data_set_string(font_obj, "face", QT_TO_UTF8(font.family()));
@@ -2100,7 +1940,6 @@ bool WidgetInfo::FontChanged(const char *setting)
 	MakeQFont(font_obj, labelFont, true);
 	label->setFont(labelFont);
 	label->setText(QString("%1 %2").arg(font.family(), font.styleName()));
-
 	obs_data_set_obj(view->settings, setting, font_obj);
 	return true;
 }
@@ -2126,9 +1965,7 @@ void WidgetInfo::EditableListChanged()
 		obs_data_set_bool(arrayItem, "hidden", item->isHidden());
 		obs_data_array_push_back(array, arrayItem);
 	}
-
 	obs_data_set_array(view->settings, setting, array);
-
 	ControlChanged();
 }
 
@@ -2143,7 +1980,6 @@ void WidgetInfo::ButtonClicked()
 			QString msg(tr("Basic.PropertiesView.UrlButton.Text"));
 			msg += "\n\n";
 			msg += QString(tr("Basic.PropertiesView.UrlButton.Text.Url")).arg(savedUrl);
-
 			QMessageBox::StandardButton button =
 				OBSMessageBox::question(view->window(), tr("Basic.PropertiesView.UrlButton.OpenUrl"),
 							msg, QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
@@ -2176,7 +2012,6 @@ void WidgetInfo::ControlChanged()
             guardView->FlushPendingRefresh();
         }
     });
-
     const char *setting = obs_property_name(property);
     obs_property_type type = obs_property_get_type(property);
 
@@ -2223,10 +2058,8 @@ void WidgetInfo::ControlChanged()
     case OBS_PROPERTY_EDITABLE_LIST: {
         OBSObject strongObj = view->GetObject();
         void *obj = strongObj ? strongObj.Get() : view->rawObj;
-
         if (obj) {
             obs_source_t *src = (obs_source_t *)obj;
-
             obs_source_update(src, view->settings);
 
             const char *id = obs_source_get_unversioned_id(src);
@@ -2253,7 +2086,6 @@ void WidgetInfo::ControlChanged()
     if (type == OBS_PROPERTY_PATH) {
         OBSObject strongObj = view->GetObject();
         void *obj = strongObj ? strongObj.Get() : view->rawObj;
-
         if (obj) {
             obs_source_t *src = (obs_source_t *)obj;
 
@@ -2262,7 +2094,6 @@ void WidgetInfo::ControlChanged()
                 strcmp(id, "ffmpeg_source") == 0 ||
                 strcmp(id, "vlc_source") == 0 ||
                 strcmp(id, "slideshow") == 0)) {
-
                 obs_source_update(src, view->settings);
                 obs_source_media_restart(src);
             }
@@ -2279,7 +2110,6 @@ void WidgetInfo::ControlChanged()
             const bool mediaDebounce =
                 IsImmediateApplySource(obj) &&
                 IsContinuousMediaProp(obs_property_get_type(property));
-
             if (obj && view->callback && (!view->deferUpdate || mediaDebounce)) {
                 view->callback(obj, old_settings_cache, view->settings);
             }
@@ -2314,9 +2144,7 @@ void WidgetInfo::ControlChanged()
     }
 
     view->SignalChanged();
-
     const bool pathPicked = (type == OBS_PROPERTY_PATH);
-
     if (obs_property_modified(property, view->settings) || pathPicked) {
         const std::string focusedSetting(setting);
 
@@ -2343,14 +2171,12 @@ class EditableItemDialog : public QDialog {
 	void BrowseClicked()
 	{
 		QString curPath = QFileInfo(edit->text()).absoluteDir().path();
-
 		if (curPath.isEmpty())
 			curPath = default_path;
 
 		QString path = OpenFile(this, tr("Browse"), curPath, filter);
 		if (path.isEmpty())
 			return;
-
 		edit->setText(path);
 	}
 
@@ -2376,22 +2202,18 @@ public:
 
 			connect(browseButton, &QPushButton::clicked, this, &EditableItemDialog::BrowseClicked);
 		}
-
 		QDialogButtonBox::StandardButtons buttons = QDialogButtonBox::Ok | QDialogButtonBox::Cancel;
-
 		QDialogButtonBox *buttonBox = new QDialogButtonBox(buttons);
 		buttonBox->setCenterButtons(true);
 
 		mainLayout->addLayout(topLayout);
 		mainLayout->addWidget(buttonBox);
-
 		setLayout(mainLayout);
 		resize(QSize(400, 80));
 
 		connect(buttonBox, &QDialogButtonBox::accepted, this, &EditableItemDialog::accept);
 		connect(buttonBox, &QDialogButtonBox::rejected, this, &EditableItemDialog::reject);
 	}
-
 	inline QString GetText() const { return edit->text(); }
 };
 
@@ -2403,15 +2225,12 @@ void WidgetInfo::EditListAdd()
 		EditListAddText();
 		return;
 	}
-
 	QMenu popup(view->window());
-
 	QAction *action;
 
 	action = new QAction(tr("Basic.PropertiesWindow.AddFiles"), this);
 	connect(action, &QAction::triggered, this, &WidgetInfo::EditListAddFiles);
 	popup.addAction(action);
-
 	action = new QAction(tr("Basic.PropertiesWindow.AddDir"), this);
 	connect(action, &QAction::triggered, this, &WidgetInfo::EditListAddDir);
 	popup.addAction(action);
@@ -2421,7 +2240,6 @@ void WidgetInfo::EditListAdd()
 		connect(action, &QAction::triggered, this, &WidgetInfo::EditListAddText);
 		popup.addAction(action);
 	}
-
 	popup.exec(QCursor::pos());
 }
 
@@ -2435,7 +2253,6 @@ void WidgetInfo::EditListAddText()
 	dialog.setWindowTitle(title);
 	if (dialog.exec() == QDialog::Rejected)
 		return;
-
 	QString text = dialog.GetText();
 	if (text.isEmpty())
 		return;
@@ -2443,7 +2260,6 @@ void WidgetInfo::EditListAddText()
 	QListWidgetItem *item = new QListWidgetItem(text);
 	item->setData(Qt::UserRole, QUuid::createUuid().toString(QUuid::WithoutBraces));
 	list->addItem(item);
-
 	EditableListChanged();
 }
 
@@ -2453,14 +2269,12 @@ void WidgetInfo::EditListAddFiles()
 	const char *desc = obs_property_description(property);
 	const char *filter = obs_property_editable_list_filter(property);
 	const char *default_path = obs_property_editable_list_default_path(property);
-
 	QString title = tr("Basic.PropertiesWindow.AddEditableListFiles").arg(QT_UTF8(desc));
 
 	QStringList files = OpenFiles(list, title, QT_UTF8(default_path), QT_UTF8(filter));
 #ifdef __APPLE__
 	widget->window()->raise();
 #endif
-
 	if (files.count() == 0)
 		return;
 
@@ -2469,7 +2283,6 @@ void WidgetInfo::EditListAddFiles()
 		item->setData(Qt::UserRole, QUuid::createUuid().toString(QUuid::WithoutBraces));
 		list->addItem(item);
 	}
-
 	EditableListChanged();
 }
 
@@ -2478,21 +2291,18 @@ void WidgetInfo::EditListAddDir()
 	QListWidget *list = reinterpret_cast<QListWidget *>(widget);
 	const char *desc = obs_property_description(property);
 	const char *default_path = obs_property_editable_list_default_path(property);
-
 	QString title = tr("Basic.PropertiesWindow.AddEditableListDir").arg(QT_UTF8(desc));
 
 	QString dir = SelectDirectory(list, title, QT_UTF8(default_path));
 #ifdef __APPLE__
 	widget->window()->raise();
 #endif
-
 	if (dir.isEmpty())
 		return;
 
 	QListWidgetItem *item = new QListWidgetItem(dir);
 	item->setData(Qt::UserRole, QUuid::createUuid().toString(QUuid::WithoutBraces));
 	list->addItem(item);
-
 	EditableListChanged();
 }
 
@@ -2513,12 +2323,10 @@ void WidgetInfo::EditListEdit()
 	const char *desc = obs_property_description(property);
 	const char *filter = obs_property_editable_list_filter(property);
 	QList<QListWidgetItem *> selectedItems = list->selectedItems();
-
 	if (!selectedItems.count())
 		return;
 
 	QListWidgetItem *item = selectedItems[0];
-
 	if (type == OBS_EDITABLE_LIST_TYPE_FILES) {
 		QDir pathDir(item->text());
 		QString path;
@@ -2527,7 +2335,6 @@ void WidgetInfo::EditListEdit()
 			path = SelectDirectory(list, tr("Browse"), item->text());
 		else
 			path = OpenFile(list, tr("Browse"), item->text(), QT_UTF8(filter));
-
 		if (path.isEmpty())
 			return;
 
@@ -2545,7 +2352,6 @@ void WidgetInfo::EditListEdit()
 	QString text = dialog.GetText();
 	if (text.isEmpty())
 		return;
-
 	item->setText(text);
 	EditableListChanged();
 }
@@ -2559,7 +2365,6 @@ void WidgetInfo::EditListUp()
 		QListWidgetItem *item = list->item(i);
 		if (!item->isSelected())
 			continue;
-
 		int row = list->row(item);
 
 		if ((row - 1) != lastItemRow) {
@@ -2571,7 +2376,6 @@ void WidgetInfo::EditListUp()
 			lastItemRow = row;
 		}
 	}
-
 	EditableListChanged();
 }
 
@@ -2584,7 +2388,6 @@ void WidgetInfo::EditListDown()
 		QListWidgetItem *item = list->item(i);
 		if (!item->isSelected())
 			continue;
-
 		int row = list->row(item);
 
 		if ((row + 1) != lastItemRow) {
@@ -2596,6 +2399,5 @@ void WidgetInfo::EditListDown()
 			lastItemRow = row;
 		}
 	}
-
 	EditableListChanged();
 }

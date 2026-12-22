@@ -1,6 +1,6 @@
 #include "header.hpp"
-#include "editor-model.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-model.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <QComboBox>
 #include <QLineEdit>
@@ -54,24 +54,21 @@ protected:
         p.setPen(QPen(border_, 2.0));
         p.drawRect(QRectF(1.0, 1.0, width() - 2.0, height() - 2.0));
     }
-
 private:
     QColor border_;
 };
 
-Header::Header(EditorModel *model, QWidget *parent)
+Header::Header(WorkflowModel *model, QWidget *parent)
     : QFrame(parent)
     , model(model)
 {
     setObjectName("Header");
-    
     setFrameShape(QFrame::StyledPanel);
     setFrameShadow(QFrame::Plain);
 
     auto *mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(6, 6, 6, 6);
     mainLayout->setSpacing(4);
-
     auto *sceneRow = new QHBoxLayout();
     sceneRow->setSpacing(6);
 
@@ -84,7 +81,6 @@ Header::Header(EditorModel *model, QWidget *parent)
     sceneIconBtn->setStyleSheet(
         "#sceneIconBtn:hover { background: transparent; }"
     );
-
     sceneIconBtn->setAttribute(Qt::WA_TransparentForMouseEvents);
     sceneIconBtn->setCursor(Qt::ArrowCursor);
 
@@ -119,9 +115,9 @@ Header::Header(EditorModel *model, QWidget *parent)
     sceneFilterPanelBtn->setObjectName("sourceFiltersButton");
     sceneFilterPanelBtn->setIconSize(QSize(18, 18));
     sceneFilterPanelBtn->setToolTip(obs_module_text("SceneFiltersTab"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         sceneFilterPanelBtn,
-        editorui::GetIconPath("Filter.svg").c_str()
+        workflowui::GetIconPath("Filter.svg").c_str()
     );
 
     sceneNotesBtn = new QPushButton(this);
@@ -130,9 +126,9 @@ Header::Header(EditorModel *model, QWidget *parent)
     sceneNotesBtn->setObjectName("notesButton");
     sceneNotesBtn->setIconSize(QSize(18, 18));
     sceneNotesBtn->setToolTip(obs_module_text("SceneNotesTab"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         sceneNotesBtn,
-        editorui::GetIconPath("Notes.svg").c_str()
+        workflowui::GetIconPath("Notes.svg").c_str()
     );
 
     sourceCountEdit = new QLineEdit(this);
@@ -144,14 +140,11 @@ Header::Header(EditorModel *model, QWidget *parent)
     sourceCountEdit->setFixedHeight(26);
     sourceCountEdit->setAlignment(Qt::AlignCenter);
 
-
-
     sceneRow->addWidget(sceneIconBtn);
     sceneRow->addWidget(sceneCombo);
     sceneRow->addWidget(sourceCountEdit);
     sceneRow->addWidget(sceneFilterPanelBtn);
     sceneRow->addWidget(sceneNotesBtn);
-
     auto *sourceRow = new QHBoxLayout();
     sourceRow->setSpacing(6);
 
@@ -201,9 +194,9 @@ Header::Header(EditorModel *model, QWidget *parent)
     sourcePropertiesPanelBtn->setObjectName("sourcePropertiesButton");
     sourcePropertiesPanelBtn->setIconSize(QSize(18, 18));
     sourcePropertiesPanelBtn->setToolTip(obs_module_text("PropertiesTab"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         sourcePropertiesPanelBtn,
-        editorui::GetIconPath("Properties.svg").c_str()
+        workflowui::GetIconPath("Properties.svg").c_str()
     );
 
     sourceTransformPanelBtn = new QPushButton(this);
@@ -212,9 +205,9 @@ Header::Header(EditorModel *model, QWidget *parent)
     sourceTransformPanelBtn->setObjectName("transformButton");
     sourceTransformPanelBtn->setIconSize(QSize(18, 18));
     sourceTransformPanelBtn->setToolTip(obs_module_text("TransformTab"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         sourceTransformPanelBtn,
-        editorui::GetIconPath("Transform.svg").c_str()
+        workflowui::GetIconPath("Transform.svg").c_str()
     );
 
     sourceFiltersPanelBtn = new QPushButton(this);
@@ -223,9 +216,9 @@ Header::Header(EditorModel *model, QWidget *parent)
     sourceFiltersPanelBtn->setObjectName("sourceFiltersButton");
     sourceFiltersPanelBtn->setIconSize(QSize(18, 18));
     sourceFiltersPanelBtn->setToolTip(obs_module_text("SourceFiltersTT"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         sourceFiltersPanelBtn,
-        editorui::GetIconPath("Filter.svg").c_str()
+        workflowui::GetIconPath("Filter.svg").c_str()
     );
 
     sourceNotesBtn = new QPushButton(this);
@@ -234,11 +227,11 @@ Header::Header(EditorModel *model, QWidget *parent)
     sourceNotesBtn->setObjectName("notesButton");
     sourceNotesBtn->setIconSize(QSize(18, 18));
     sourceNotesBtn->setToolTip(obs_module_text("SourceNotesTab"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         sourceNotesBtn,
-        editorui::GetIconPath("Notes.svg").c_str()
+        workflowui::GetIconPath("Notes.svg").c_str()
     );
-    
+
     sourceRow->addWidget(sourceIconBtn);
     sourceRow->addWidget(sourceCombo);
     sourceRow->addWidget(previewBtn);
@@ -249,33 +242,28 @@ Header::Header(EditorModel *model, QWidget *parent)
 
     mainLayout->addLayout(sceneRow);
     mainLayout->addLayout(sourceRow);
-
-    connect(model, &EditorModel::sceneChanged,
+    connect(model, &WorkflowModel::sceneChanged,
             this,  &Header::refreshSceneName);
 
-    connect(model, &EditorModel::sceneChanged,
+    connect(model, &WorkflowModel::sceneChanged,
             this,  &Header::refreshPreviewBtn);
-
-    connect(model, &EditorModel::sceneListChanged,
+    connect(model, &WorkflowModel::sceneListChanged,
             this, &Header::refreshSceneList);
 
-    connect(model, &EditorModel::sceneChanged,
+    connect(model, &WorkflowModel::sceneChanged,
             this, &Header::refreshSourceCount);
-    connect(model, &EditorModel::sceneItemsChanged,
+    connect(model, &WorkflowModel::sceneItemsChanged,
             this, &Header::refreshSourceCount);
-
     connect(sceneCombo, QOverload<int>::of(&QComboBox::activated),
             this, &Header::onSceneComboActivated);
 
     connect(sceneCombo->lineEdit(), &QLineEdit::textEdited,
             this, [this]() { editingSceneName = true; });
-
-    connect(model, &EditorModel::modelUpdated,
+    connect(model, &WorkflowModel::modelUpdated,
             this,  &Header::refreshSourceName);
 
-    connect(model, &EditorModel::modelUpdated,
+    connect(model, &WorkflowModel::modelUpdated,
             this,  &Header::refreshSourceIcon);
-
     connect(sceneCombo->lineEdit(), &QLineEdit::editingFinished,
             this, &Header::renameScene);
 
@@ -337,13 +325,11 @@ Header::Header(EditorModel *model, QWidget *parent)
         else
             previewWin->closeWindow();
     });
-
-    connect(model, &EditorModel::modelUpdated,
+    connect(model, &WorkflowModel::modelUpdated,
             this, &Header::refreshPreviewBtn);
 
-    connect(model, &EditorModel::modelUpdated,
+    connect(model, &WorkflowModel::modelUpdated,
             this, &Header::refreshPropertiesBtnState);
-
     obs_frontend_add_event_callback(Header::frontend_cb, this);
     sceneCombo->lineEdit()->installEventFilter(this);
 
@@ -358,7 +344,6 @@ Header::~Header()
 {
     delete previewWin;
     previewWin = nullptr;
-
     obs_frontend_remove_event_callback(Header::frontend_cb, this);
 }
 
@@ -372,7 +357,6 @@ void Header::frontend_cb(enum obs_frontend_event event, void *data)
         PreviewSource::clearStoredGeometry();
         return;
     }
-
     if (event != OBS_FRONTEND_EVENT_FINISHED_LOADING &&
         event != OBS_FRONTEND_EVENT_THEME_CHANGED)
         return;
@@ -394,7 +378,7 @@ void Header::frontend_cb(enum obs_frontend_event event, void *data)
         self->refreshSourceIcon();
         self->refreshPreviewBtn();
         self->applyPreviewBtnIcon();
-        editorui::RefreshButtonIcons();
+        workflowui::RefreshButtonIcons();
         self->refreshPropertiesBtnState();
     }, Qt::QueuedConnection);
 }
@@ -412,9 +396,7 @@ void Header::populateSceneList()
 {
     if (editingSceneName || !sceneCombo)
         return;
-
     sceneCombo->blockSignals(true);
-
     QString current = model ? model->sceneName() : QString();
     sceneCombo->clear();
 
@@ -437,7 +419,6 @@ void Header::populateSceneList()
         sceneCombo->setCurrentIndex(-1);
         sceneCombo->lineEdit()->setText(current);
     }
-
     sceneCombo->blockSignals(false);
 }
 
@@ -471,7 +452,6 @@ void Header::onSceneComboActivated(int index)
     obs_frontend_source_list_free(&list);
 }
 
-
 void Header::refreshSourceIcon()
 {
     obs_source_t *src = model->currentSourcePtr();
@@ -486,14 +466,12 @@ void Header::refreshSourceIcon()
         return;
     }
 
-    const QIcon icon = editorui::SourceIcon(id);
+    const QIcon icon = workflowui::SourceIcon(id);
     if (!icon.isNull()) {
         sourceIconBtn->setIcon(icon);
         sourceIconBtn->setIconSize(QSize(18, 18));
     }
 }
-
-
 
 void Header::paintEvent(QPaintEvent *e)
 {
@@ -507,7 +485,6 @@ void Header::refreshSceneName()
     sceneCombo->clear();
     sceneCombo->addItem("");
     sceneCombo->lineEdit()->setText(model->sceneName());
-
     sceneCombo->blockSignals(false);
 }
 
@@ -531,7 +508,6 @@ void Header::refreshSourceCount()
 {
     if (!sourceCountEdit)
         return;
-
     int count = 0;
     if (obs_scene_t *sc = model ? model->currentScene() : nullptr)
         count_scene_items(sc, &count);
@@ -548,10 +524,8 @@ void Header::refreshSourceName()
         return;
 
     sourceCombo->blockSignals(true);
-
     sourceCombo->clear();
     sourceCombo->addItem("");
-
     const bool hasSource = model->selectedSource() != nullptr;
 
     if (hasSource) {
@@ -588,7 +562,6 @@ void Header::refreshSourceName()
             " color: #e0b35e; font-weight: bold; }"
         );
     }
-
     sourceCombo->blockSignals(false);
 }
 
@@ -615,11 +588,10 @@ void Header::refreshPropertiesBtnState()
     obs_source_t *src = model->selectedSource();
     const bool sceneOrGroup =
         src && obs_group_or_scene_from_source(src) != nullptr;
-
     sourcePropertiesPanelBtn->setEnabled(!sceneOrGroup);
 
     const QString propPath = QString::fromUtf8(
-        editorui::GetIconPath("Properties.svg").c_str());
+        workflowui::GetIconPath("Properties.svg").c_str());
     sourcePropertiesPanelBtn->setIcon(
         sceneOrGroup ? AtenuatedIcon(propPath, 0.5)
                      : QIcon(propPath));
@@ -628,7 +600,6 @@ void Header::refreshPropertiesBtnState()
         setButtonRed(sourcePropertiesPanelBtn);
     else
         setButtonGreen(sourcePropertiesPanelBtn);
-
     if (sceneOrGroup && activePanelIndex == 1 && sourceIconBtn)
         sourceIconBtn->click();
 }
@@ -636,14 +607,12 @@ void Header::refreshPropertiesBtnState()
 static QIcon PreviewBtnIcon(const QColor *tint)
 {
     const QString path = QString::fromUtf8(
-        editorui::GetIconPath("Output.svg").c_str());
-
+        workflowui::GetIconPath("Output.svg").c_str());
     if (!QFile::exists(path))
         return QIcon();
 
     if (!tint)
         return QIcon(path);
-
     QPixmap pm(path);
     if (pm.isNull())
         return QIcon(path);
@@ -679,7 +648,6 @@ void Header::refreshPreviewBtn()
     obs_source_t *src = model ? model->selectedSource() : nullptr;
     const bool hasVideo =
         src && (obs_source_get_output_flags(src) & OBS_SOURCE_VIDEO);
-
     if (previewWin && src && hasVideo)
         previewWin->setSource(src);
 
@@ -697,10 +665,8 @@ void Header::refreshPreviewBtn()
         wanted = 3;
     else
         wanted = 2;
-
     if (wanted == previewState)
         return;
-
     previewState = wanted;
 
     switch (wanted) {
@@ -733,7 +699,6 @@ void Header::renameScene()
 
     QString newName = sceneCombo->currentText();
     obs_source_set_name(sceneSrc, newName.toUtf8().constData());
-
     sceneCombo->clearFocus();
     sceneCombo->lineEdit()->clearFocus();
 }
@@ -746,7 +711,6 @@ void Header::renameSource()
 
     QString newName = sourceCombo->currentText();
     obs_source_set_name(src, newName.toUtf8().constData());
-
     sourceCombo->clearFocus();
     sourceCombo->lineEdit()->clearFocus();
 }

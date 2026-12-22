@@ -6,23 +6,19 @@
 #include <QPaintEvent>
 #include <QWidget>
 
-
 class AlignmentSelector : public QWidget
 {
     Q_OBJECT
-
 public:
     explicit AlignmentSelector(QWidget *parent = nullptr);
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
-
     void setSelected(int index);
     void setButtonsEnabled(bool enabled);
 
     int currentIndex() const;
     Qt::Alignment value() const;
-
 signals:
     void alignmentChanged(int index);
 
@@ -39,7 +35,6 @@ private:
     int hoveredCell  = -1;
     int focusedCell  = 4;
     int selectedCell = 4;
-
     Qt::Alignment alignmentMembers = Qt::AlignTop | Qt::AlignLeft;
 
     QRect gridRect() const;

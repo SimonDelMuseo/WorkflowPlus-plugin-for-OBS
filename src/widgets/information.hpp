@@ -9,7 +9,6 @@ class Box;
 class Information : public QWidget
 {
     Q_OBJECT
-
 public:
     explicit Information(QWidget *parent = nullptr);
 

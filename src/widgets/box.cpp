@@ -1,5 +1,5 @@
 #include "box.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 #include <QPainter>
 #include <QVBoxLayout>
 
@@ -7,7 +7,6 @@ Box::Box(QWidget *parent)
     : QFrame(parent)
 {
     setObjectName("Box");
-
     setFrameShape(QFrame::NoFrame);
 
     auto *layout = new QVBoxLayout(this);
@@ -17,8 +16,7 @@ Box::Box(QWidget *parent)
 
 void Box::paintEvent(QPaintEvent *event)
 {
-    const editorui::BoxBorder b = editorui::GetThemeBoxBorder();
-
+    const workflowui::BoxBorder b = workflowui::GetThemeBoxBorder();
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
 
@@ -33,6 +31,5 @@ void Box::paintEvent(QPaintEvent *event)
         p.drawRoundedRect(r, radius, radius);
     else
         p.drawRect(r);
-
     QFrame::paintEvent(event);
 }

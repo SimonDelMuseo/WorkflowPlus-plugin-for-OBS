@@ -1,5 +1,5 @@
-#include "editor-model.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-model.hpp"
+#include "workflow-ui-helpers.hpp"
 #include "obs-module.h"
 #include <obs.h>
 #include <obs-data.h>
@@ -35,7 +35,6 @@ static bool enum_group_items_callback(obs_scene_t *scene,
                                       void *param)
 {
     Q_UNUSED(scene);
-
     auto *data = reinterpret_cast<ItemSearchData *>(param);
     if (!data || data->found)
         return false;
@@ -44,7 +43,6 @@ static bool enum_group_items_callback(obs_scene_t *scene,
         data->found = true;
         return false;
     }
-
     return true;
 }
 
@@ -56,7 +54,6 @@ static bool search_in_item(obs_sceneitem_t *item, obs_source_t *target)
     obs_source_t *itemSource = obs_sceneitem_get_source(item);
     if (!itemSource)
         return false;
-
     if (itemSource == target)
         return true;
 
@@ -64,7 +61,6 @@ static bool search_in_item(obs_sceneitem_t *item, obs_source_t *target)
         obs_scene_t *subScene = obs_group_from_source(itemSource);
         if (!subScene)
             return false;
-
         ItemSearchData data;
         data.target = target;
         data.found  = false;
@@ -72,7 +68,6 @@ static bool search_in_item(obs_sceneitem_t *item, obs_source_t *target)
         obs_scene_enum_items(subScene, enum_group_items_callback, &data);
         return data.found;
     }
-
     return false;
 }
 
@@ -81,7 +76,6 @@ static bool enum_scene_items_callback(obs_scene_t *scene,
                                       void *param)
 {
     Q_UNUSED(scene);
-
     auto *data = reinterpret_cast<ItemSearchData *>(param);
     if (!data || data->found)
         return false;
@@ -90,7 +84,6 @@ static bool enum_scene_items_callback(obs_scene_t *scene,
         data->found = true;
         return false;
     }
-
     return true;
 }
 
@@ -99,7 +92,6 @@ static bool enum_scenes_callback(void *param, obs_source_t *sceneSource)
     auto *data = reinterpret_cast<UsedInData *>(param);
     if (!data || !data->target || !sceneSource)
         return true;
-
     obs_scene_t *scene = obs_scene_from_source(sceneSource);
     if (!scene)
         return true;
@@ -107,22 +99,20 @@ static bool enum_scenes_callback(void *param, obs_source_t *sceneSource)
     ItemSearchData search;
     search.target = data->target;
     search.found  = false;
-
     obs_scene_enum_items(scene, enum_scene_items_callback, &search);
 
     if (search.found)
         data->count++;
-
     return true;
 }
 
-EditorModel::EditorModel(QObject *parent)
+WorkflowModel::WorkflowModel(QObject *parent)
     : QObject(parent)
 {
     s_instance = this;
 }
 
-EditorModel::~EditorModel()
+WorkflowModel::~WorkflowModel()
 {
     releaseItemRefs();
     releaseSceneRefs();
@@ -131,17 +121,15 @@ EditorModel::~EditorModel()
         obs_data_release(clipboardTransition);
         clipboardTransition = nullptr;
     }
-
     if (s_instance == this)
         s_instance = nullptr;
 }
 
-EditorModel *EditorModel::s_instance = nullptr;
+WorkflowModel *WorkflowModel::s_instance = nullptr;
 
-void EditorModel::releaseItemRefs()
+void WorkflowModel::releaseItemRefs()
 {
     invalidateUsedInCache();
-
     disconnectSourceSignals();
 
     if (currentItem) {
@@ -154,7 +142,7 @@ void EditorModel::releaseItemRefs()
     }
 }
 
-void EditorModel::releaseSceneRefs()
+void WorkflowModel::releaseSceneRefs()
 {
     sceneSource = nullptr;
     if (scene) {
@@ -163,7 +151,7 @@ void EditorModel::releaseSceneRefs()
     }
 }
 
-void EditorModel::invalidate()
+void WorkflowModel::invalidate()
 {
     releaseItemRefs();
     releaseSceneRefs();
@@ -174,43 +162,38 @@ void EditorModel::invalidate()
     lockedCache  = false;
     sceneNameCache.clear();
     invalidateUsedInCache();
-
     emit sceneChanged();
     emit modelUpdated();
 }
 
-void EditorModel::setSelectedItem(obs_sceneitem_t *item)
+void WorkflowModel::setSelectedItem(obs_sceneitem_t *item)
 {
     obs_source_t *newBorrowed = item ? obs_sceneitem_get_source(item) : nullptr;
     obs_source_t *newSource   = newBorrowed ? obs_source_get_ref(newBorrowed) : nullptr;
-
     if (item)
         obs_sceneitem_addref(item);
 
     releaseItemRefs();
-
     currentItem   = item;
     currentSource = newSource;
-
     connectSourceSignals();
 
     updateItemData();
     updateSceneData();
-
     emit modelUpdated();
 }
 
-void EditorModel::sourceStateCb(void *param, calldata_t *)
+void WorkflowModel::sourceStateCb(void *param, calldata_t *)
 {
-    auto *m = static_cast<EditorModel *>(param);
+    auto *m = static_cast<WorkflowModel *>(param);
     if (m)
         QMetaObject::invokeMethod(m, [m]() { emit m->modelUpdated(); },
                                   Qt::QueuedConnection);
 }
 
-void EditorModel::sourceDestroyCb(void *param, calldata_t *)
+void WorkflowModel::sourceDestroyCb(void *param, calldata_t *)
 {
-    auto *m = static_cast<EditorModel *>(param);
+    auto *m = static_cast<WorkflowModel *>(param);
     if (!m)
         return;
     m->disconnectSourceSignals();
@@ -218,13 +201,12 @@ void EditorModel::sourceDestroyCb(void *param, calldata_t *)
                               Qt::QueuedConnection);
 }
 
-void EditorModel::connectSourceSignals()
+void WorkflowModel::connectSourceSignals()
 {
     if (!currentSource || connectedSource == currentSource)
         return;
 
     disconnectSourceSignals();
-
     signal_handler_t *sh = obs_source_get_signal_handler(currentSource);
     if (!sh)
         return;
@@ -238,7 +220,7 @@ void EditorModel::connectSourceSignals()
     connectedSource = currentSource;
 }
 
-void EditorModel::disconnectSourceSignals()
+void WorkflowModel::disconnectSourceSignals()
 {
     if (!connectedSource)
         return;
@@ -255,7 +237,7 @@ void EditorModel::disconnectSourceSignals()
     connectedSource = nullptr;
 }
 
-void EditorModel::syncSelection(obs_sceneitem_t *item)
+void WorkflowModel::syncSelection(obs_sceneitem_t *item)
 {
     if (item != currentItem) {
         setSelectedItem(item);
@@ -265,7 +247,6 @@ void EditorModel::syncSelection(obs_sceneitem_t *item)
     const QString prevName = sourceNameCache;
     const bool    prevVis  = visibleCache;
     const bool    prevLock = lockedCache;
-
     updateItemData();
 
     if (prevName != sourceNameCache || prevVis != visibleCache ||
@@ -273,66 +254,63 @@ void EditorModel::syncSelection(obs_sceneitem_t *item)
         emit modelUpdated();
 }
 
-void EditorModel::refreshItemCaches()
+void WorkflowModel::refreshItemCaches()
 {
     updateItemData();
     emit modelUpdated();
 }
 
-void EditorModel::refreshSceneCaches()
+void WorkflowModel::refreshSceneCaches()
 {
     updateSceneData();
     emit sceneChanged();
 }
 
-void EditorModel::notifySceneListChanged()
+void WorkflowModel::notifySceneListChanged()
 {
     invalidateUsedInCache();
     emit sceneListChanged();
 }
 
-void EditorModel::notifySceneItemsChanged()
+void WorkflowModel::notifySceneItemsChanged()
 {
     emit sceneItemsChanged();
 }
 
-void EditorModel::notifyTransformChanged()
+void WorkflowModel::notifyTransformChanged()
 {
     emit transformChanged();
 }
 
-void EditorModel::notifyFiltersChanged()
+void WorkflowModel::notifyFiltersChanged()
 {
     emit filtersChangedExternally();
 }
 
-
-void EditorModel::invalidateUsedInCache()
+void WorkflowModel::invalidateUsedInCache()
 {
     usedInValid  = false;
     usedInSource = nullptr;
     usedInCount  = 0;
 }
 
-void EditorModel::setCurrentScene(obs_scene_t *newScene)
+void WorkflowModel::setCurrentScene(obs_scene_t *newScene)
 {
     obs_scene_t *newRef = newScene ? obs_scene_get_ref(newScene) : nullptr;
 
     releaseItemRefs();
     releaseSceneRefs();
-
     scene       = newRef;
     sceneSource = scene ? obs_scene_get_source(scene) : nullptr;
 
     updateSceneData();
     updateItemData();
     invalidateUsedInCache();
-
     emit sceneChanged();
     emit modelUpdated();
 }
 
-void EditorModel::updateItemData()
+void WorkflowModel::updateItemData()
 {
     if (!currentSource) {
         sourceNameCache = "-";
@@ -341,58 +319,50 @@ void EditorModel::updateItemData()
         lockedCache  = false;
         return;
     }
-
     const char *name = obs_source_get_name(currentSource);
     sourceNameCache = name ? QString::fromUtf8(name) : QString();
 
     const char *id = obs_source_get_unversioned_id(currentSource);
     sourceTypeCache = id ? QString::fromUtf8(id) : QString();
-
     visibleCache = obs_sceneitem_visible(currentItem);
     lockedCache  = obs_sceneitem_locked(currentItem);
 }
 
-void EditorModel::updateSceneData()
+void WorkflowModel::updateSceneData()
 {
     if (!sceneSource) {
         sceneNameCache.clear();
         return;
     }
-
     const char *name = obs_source_get_name(sceneSource);
     sceneNameCache = name ? QString::fromUtf8(name) : QString();
 }
 
-QString EditorModel::sourceSize() const
+QString WorkflowModel::sourceSize() const
 {
     if (!currentSource)
         return "-";
-
     uint32_t w = obs_source_get_width(currentSource);
     uint32_t h = obs_source_get_height(currentSource);
 
     if (w == 0 || h == 0)
         return "-";
-
     return QString("%1 x %2").arg(w).arg(h);
 }
 
-QString EditorModel::scaledSize() const
+QString WorkflowModel::scaledSize() const
 {
     if (!currentItem || !currentSource)
         return "-";
-
     uint32_t w = obs_source_get_width(currentSource);
     uint32_t h = obs_source_get_height(currentSource);
 
     if (w == 0 || h == 0)
         return "-";
-
     obs_transform_info oti;
     obs_sceneitem_get_info2(currentItem, &oti);
 
     if (oti.bounds_type != OBS_BOUNDS_NONE) {
-
         if (oti.crop_to_bounds) {
             return QString("%1 x %2")
                 .arg(int(oti.bounds.x))
@@ -403,17 +373,15 @@ QString EditorModel::scaledSize() const
             .arg(int(oti.bounds.x))
             .arg(int(oti.bounds.y));
     }
-
     vec2 scale;
     obs_sceneitem_get_scale(currentItem, &scale);
 
     int scaledW = int(w * scale.x);
     int scaledH = int(h * scale.y);
-
     return QString("%1 x %2").arg(scaledW).arg(scaledH);
 }
 
-QString EditorModel::usedInScenes() const
+QString WorkflowModel::usedInScenes() const
 {
     if (!currentSource)
         return "-";
@@ -422,7 +390,6 @@ QString EditorModel::usedInScenes() const
         UsedInData data;
         data.target = currentSource;
         data.count  = 0;
-
         obs_enum_scenes(enum_scenes_callback, &data);
 
         usedInValid  = true;
@@ -433,15 +400,13 @@ QString EditorModel::usedInScenes() const
     QString word = (usedInCount == 1)
     ? QString(obs_module_text("SceneSingular"))
     : QString(obs_module_text("ScenePlural"));
-
     return QString("%1 %2").arg(usedInCount).arg(word);
 }
 
-int EditorModel::currentItemPreset() const
+int WorkflowModel::currentItemPreset() const
 {
     if (!currentItem)
         return 0;
-
     obs_data_t *priv = obs_sceneitem_get_private_settings(currentItem);
     if (!priv)
         return 0;
@@ -454,12 +419,10 @@ int EditorModel::currentItemPreset() const
 
     int preset = obs_data_get_int(priv, "color-preset");
     obs_data_release(priv);
-
     return preset;
 }
 
-
-QColor EditorModel::currentItemColor() const
+QColor WorkflowModel::currentItemColor() const
 {
     if (!currentItem)
         return QColor();
@@ -467,23 +430,19 @@ QColor EditorModel::currentItemColor() const
     obs_data_t *priv = obs_sceneitem_get_private_settings(currentItem);
     if (!priv)
         return QColor();
-
     const char *colorStr = obs_data_get_string(priv, "color");
     QColor result;
 
     if (colorStr && *colorStr != 0) {
         result = QColor(QString::fromUtf8(colorStr));
     }
-
     obs_data_release(priv);
     return result;
 }
 
-
 static bool collect_selected_cb(obs_scene_t *, obs_sceneitem_t *si, void *param)
 {
     auto *list = static_cast<QList<obs_sceneitem_t *> *>(param);
-
     if (obs_sceneitem_selected(si))
         list->append(si);
 
@@ -493,17 +452,15 @@ static bool collect_selected_cb(obs_scene_t *, obs_sceneitem_t *si, void *param)
         if (sub)
             obs_scene_enum_items(sub, collect_selected_cb, param);
     }
-
     return true;
 }
 
-QList<obs_sceneitem_t *> EditorModel::selectedItemsRecursive() const
+QList<obs_sceneitem_t *> WorkflowModel::selectedItemsRecursive() const
 {
     QList<obs_sceneitem_t *> list;
 
     if (scene)
         obs_scene_enum_items(scene, collect_selected_cb, &list);
-
     return list;
 }
 
@@ -515,7 +472,6 @@ struct FindByNameCtx {
 static bool find_by_name_cb(obs_scene_t *, obs_sceneitem_t *si, void *param)
 {
     auto *ctx = static_cast<FindByNameCtx *>(param);
-
     obs_source_t *src = obs_sceneitem_get_source(si);
     if (!src)
         return true;
@@ -538,7 +494,6 @@ static bool find_by_name_cb(obs_scene_t *, obs_sceneitem_t *si, void *param)
             }
         }
     }
-
     return true;
 }
 
@@ -553,7 +508,7 @@ static obs_sceneitem_t *find_item_by_name(obs_scene_t *sc, const char *name)
     return ctx.found;
 }
 
-void EditorModel::refreshObsSourcesTree()
+void WorkflowModel::refreshObsSourcesTree()
 {
     auto *mainWindow = static_cast<QMainWindow *>(obs_frontend_get_main_window());
     if (!mainWindow)
@@ -562,7 +517,6 @@ void EditorModel::refreshObsSourcesTree()
     QAbstractItemView *tree = mainWindow->findChild<QAbstractItemView *>("sources");
     if (!tree || !tree->model() || !scene)
         return;
-
     QAbstractItemModel *treeModel = tree->model();
 
     for (int row = 0; row < treeModel->rowCount(); ++row) {
@@ -579,7 +533,6 @@ void EditorModel::refreshObsSourcesTree()
         obs_data_t *priv = obs_sceneitem_get_private_settings(item);
         if (!priv)
             continue;
-
         const int preset = obs_data_get_int(priv, "color-preset");
         const char *color = obs_data_get_string(priv, "color");
 
@@ -592,17 +545,15 @@ void EditorModel::refreshObsSourcesTree()
             widget->setStyleSheet("background: none");
             widget->setProperty("bgColor", 0);
         }
-
         widget->style()->unpolish(widget);
         widget->style()->polish(widget);
 
         obs_data_release(priv);
     }
-
     tree->viewport()->update();
 }
 
-void EditorModel::applyColorPresetToSelection(int uiPreset)
+void WorkflowModel::applyColorPresetToSelection(int uiPreset)
 {
     const QList<obs_sceneitem_t *> items = selectedItemsRecursive();
 
@@ -619,16 +570,14 @@ void EditorModel::applyColorPresetToSelection(int uiPreset)
         obs_data_set_string(priv, "color", "");
         obs_data_release(priv);
     }
-
     refreshObsSourcesTree();
     emit modelUpdated();
 }
 
-void EditorModel::applyCustomColorToSelection(const QColor &color)
+void WorkflowModel::applyCustomColorToSelection(const QColor &color)
 {
     if (!color.isValid())
         return;
-
     const QByteArray argb = color.name(QColor::HexArgb).toUtf8();
     const QList<obs_sceneitem_t *> items = selectedItemsRecursive();
 
@@ -641,7 +590,6 @@ void EditorModel::applyCustomColorToSelection(const QColor &color)
         obs_data_set_int(priv, "color-preset", 1);
         obs_data_release(priv);
     }
-
     refreshObsSourcesTree();
     emit modelUpdated();
 }
@@ -654,7 +602,6 @@ static void apply_bounds_to_item(obs_sceneitem_t *item, obs_bounds_type type)
     obs_video_info ovi;
     if (!obs_get_video_info(&ovi))
         return;
-
     obs_transform_info oti;
     obs_sceneitem_get_info2(item, &oti);
 
@@ -670,23 +617,20 @@ static void apply_bounds_to_item(obs_sceneitem_t *item, obs_bounds_type type)
     oti.bounds.x         = float(ovi.base_width);
     oti.bounds.y         = float(ovi.base_height);
     oti.crop_to_bounds   = obs_sceneitem_get_bounds_crop(item);
-
     obs_sceneitem_set_info2(item, &oti);
 }
 
-obs_data_t *EditorModel::captureTransformState()
+obs_data_t *WorkflowModel::captureTransformState()
 {
     obs_data_t *d = obs_data_create();
 
     if (!currentItem)
         return d;
-
     obs_scene_t *sc  = obs_sceneitem_get_scene(currentItem);
     obs_source_t *scs = sc ? obs_scene_get_source(sc) : nullptr;
 
     obs_data_set_string(d, "scene_uuid", scs ? obs_source_get_uuid(scs) : "");
     obs_data_set_int(d, "item_id", obs_sceneitem_get_id(currentItem));
-
     obs_transform_info oti;
     obs_sceneitem_get_info2(currentItem, &oti);
 
@@ -709,28 +653,24 @@ obs_data_t *EditorModel::captureTransformState()
     obs_data_set_int(d, "crop_top",    crop.top);
     obs_data_set_int(d, "crop_right",  crop.right);
     obs_data_set_int(d, "crop_bottom", crop.bottom);
-
     return d;
 }
 
-void EditorModel::applyTransformStateJson(const char *json)
+void WorkflowModel::applyTransformStateJson(const char *json)
 {
     if (!json || !*json)
         return;
-
     obs_data_t *d = obs_data_create_from_json(json);
     if (!d)
         return;
 
     const char *uuid = obs_data_get_string(d, "scene_uuid");
     int64_t id = obs_data_get_int(d, "item_id");
-
     obs_source_t *sceneSrc = (uuid && *uuid) ? obs_get_source_by_uuid(uuid) : nullptr;
     obs_scene_t  *sc       = sceneSrc ? obs_scene_from_source(sceneSrc) : nullptr;
     obs_sceneitem_t *item  = sc ? obs_scene_find_sceneitem_by_id(sc, id) : nullptr;
 
     bool affectsCurrent = false;
-
     if (item) {
         obs_transform_info oti;
         obs_sceneitem_get_info2(item, &oti);
@@ -747,7 +687,6 @@ void EditorModel::applyTransformStateJson(const char *json)
         oti.bounds.y         = (float)obs_data_get_double(d, "bounds_y");
         oti.bounds_alignment = (uint32_t)obs_data_get_int(d, "bounds_align");
         oti.crop_to_bounds   = obs_data_get_bool(d, "crop_to_bounds");
-
         obs_sceneitem_set_info2(item, &oti);
 
         obs_sceneitem_crop crop;
@@ -759,7 +698,6 @@ void EditorModel::applyTransformStateJson(const char *json)
 
         affectsCurrent = (s_instance && s_instance->currentItem == item);
     }
-
     if (sceneSrc)
         obs_source_release(sceneSrc);
     obs_data_release(d);
@@ -770,7 +708,7 @@ void EditorModel::applyTransformStateJson(const char *json)
     }
 }
 
-void EditorModel::pushTransformUndo(const char *nameKey,
+void WorkflowModel::pushTransformUndo(const char *nameKey,
                                     obs_data_t *before, obs_data_t *after,
                                     bool repeatable)
 {
@@ -783,25 +721,24 @@ void EditorModel::pushTransformUndo(const char *nameKey,
                                       repeatable);
 }
 
-void EditorModel::undoStatic(const char *data)
+void WorkflowModel::undoStatic(const char *data)
 {
     if (s_instance)
         s_instance->applyTransformStateJson(data);
 }
 
-void EditorModel::redoStatic(const char *data)
+void WorkflowModel::redoStatic(const char *data)
 {
     if (s_instance)
         s_instance->applyTransformStateJson(data);
 }
 
-void EditorModel::runTransformAction(const char *nameKey,
+void WorkflowModel::runTransformAction(const char *nameKey,
                                      const std::function<void(obs_sceneitem_t *)> &action,
                                      bool repeatable)
 {
     if (!currentItem)
         return;
-
     obs_data_t *before = captureTransformState();
     action(currentItem);
     obs_data_t *after = captureTransformState();
@@ -809,14 +746,12 @@ void EditorModel::runTransformAction(const char *nameKey,
     const char *bj = obs_data_get_json(before);
     const char *aj = obs_data_get_json(after);
     const bool changed = !bj || !aj || strcmp(bj, aj) != 0;
-
     if (changed) {
         pushTransformUndo(nameKey, before, after, repeatable);
 
         updateItemData();
         emit modelUpdated();
     }
-
     obs_data_release(before);
     obs_data_release(after);
 }
@@ -825,7 +760,6 @@ static void get_item_box(obs_sceneitem_t *item, vec3 &tl, vec3 &br)
 {
     matrix4 boxTransform;
     obs_sceneitem_get_box_transform(item, &boxTransform);
-
     vec3_set(&tl, M_INFINITE, M_INFINITE, 0.0f);
     vec3_set(&br, -M_INFINITE, -M_INFINITE, 0.0f);
 
@@ -870,28 +804,28 @@ static void rotate_item(obs_sceneitem_t *item, float rot)
     obs_sceneitem_set_pos(item, &pos);
 }
 
-void EditorModel::rotate90CW()
+void WorkflowModel::rotate90CW()
 {
     runTransformAction("UndoRotate90", [](obs_sceneitem_t *item) {
         rotate_item(item, 90.0f);
     });
 }
 
-void EditorModel::rotate90CCW()
+void WorkflowModel::rotate90CCW()
 {
     runTransformAction("UndoRotate90CCW", [](obs_sceneitem_t *item) {
         rotate_item(item, -90.0f);
     });
 }
 
-void EditorModel::rotate180()
+void WorkflowModel::rotate180()
 {
     runTransformAction("UndoRotate180", [](obs_sceneitem_t *item) {
         rotate_item(item, 180.0f);
     });
 }
 
-void EditorModel::flipHorizontal()
+void WorkflowModel::flipHorizontal()
 {
     runTransformAction("UndoFlipH", [](obs_sceneitem_t *item) {
         vec2 scale;
@@ -902,7 +836,7 @@ void EditorModel::flipHorizontal()
     });
 }
 
-void EditorModel::flipVertical()
+void WorkflowModel::flipVertical()
 {
     runTransformAction("UndoFlipV", [](obs_sceneitem_t *item) {
         vec2 scale;
@@ -913,14 +847,14 @@ void EditorModel::flipVertical()
     });
 }
 
-void EditorModel::fitToScreen()
+void WorkflowModel::fitToScreen()
 {
     runTransformAction("UndoFit", [](obs_sceneitem_t *item) {
         apply_bounds_to_item(item, OBS_BOUNDS_SCALE_INNER);
     });
 }
 
-void EditorModel::stretchToScreen()
+void WorkflowModel::stretchToScreen()
 {
     runTransformAction("UndoStretch", [](obs_sceneitem_t *item) {
         apply_bounds_to_item(item, OBS_BOUNDS_STRETCH);
@@ -931,14 +865,12 @@ static void center_item_on_screen(obs_sceneitem_t *item, bool centerX, bool cent
 {
     if (!item)
         return;
-
     obs_video_info ovi;
     if (!obs_get_video_info(&ovi))
         return;
 
     obs_transform_info oti;
     obs_sceneitem_get_info2(item, &oti);
-
     obs_source_t *source = obs_sceneitem_get_source(item);
     if (!source)
         return;
@@ -947,12 +879,10 @@ static void center_item_on_screen(obs_sceneitem_t *item, bool centerX, bool cent
     const float height = float(obs_source_get_height(source)) * oti.scale.y;
     if (width == 0.0f || height == 0.0f)
         return;
-
     obs_sceneitem_force_update_transform(item);
 
     vec3 tl, br;
     get_item_box(item, tl, br);
-
     vec2 pos;
     obs_sceneitem_get_pos(item, &pos);
 
@@ -960,45 +890,41 @@ static void center_item_on_screen(obs_sceneitem_t *item, bool centerX, bool cent
         pos.x += float(ovi.base_width)  * 0.5f - (tl.x + br.x) * 0.5f;
     if (centerY)
         pos.y += float(ovi.base_height) * 0.5f - (tl.y + br.y) * 0.5f;
-
     obs_sceneitem_set_pos(item, &pos);
 }
 
-void EditorModel::centerToScreen()
+void WorkflowModel::centerToScreen()
 {
     runTransformAction("UndoCenter", [](obs_sceneitem_t *item) {
         center_item_on_screen(item, true, true);
     });
 }
 
-void EditorModel::centerVertical()
+void WorkflowModel::centerVertical()
 {
     runTransformAction("UndoCenter", [](obs_sceneitem_t *item) {
         center_item_on_screen(item, false, true);
     });
 }
 
-void EditorModel::centerHorizontal()
+void WorkflowModel::centerHorizontal()
 {
     runTransformAction("UndoCenter", [](obs_sceneitem_t *item) {
         center_item_on_screen(item, true, false);
     });
 }
 
-void EditorModel::copyTransform()
+void WorkflowModel::copyTransform()
 {
-    if (editorui::TriggerNativeAction("actionCopyTransform"))
+    if (workflowui::TriggerNativeAction("actionCopyTransform"))
         return;
-
     if (!currentItem)
         return;
 
     obs_transform_info oti;
     obs_sceneitem_get_info2(currentItem, &oti);
-
     if (clipboardTransition)
         obs_data_release(clipboardTransition);
-
     clipboardTransition = obs_data_create();
 
     obs_data_set_double(clipboardTransition, "pos_x", oti.pos.x);
@@ -1006,9 +932,7 @@ void EditorModel::copyTransform()
     obs_data_set_double(clipboardTransition, "rot",   oti.rot);
     obs_data_set_double(clipboardTransition, "scale_x", oti.scale.x);
     obs_data_set_double(clipboardTransition, "scale_y", oti.scale.y);
-
     obs_data_set_int(clipboardTransition, "align", oti.alignment);
-
     obs_sceneitem_crop crop;
     obs_sceneitem_get_crop(currentItem, &crop);
 
@@ -1018,29 +942,25 @@ void EditorModel::copyTransform()
     obs_data_set_int(clipboardTransition, "crop_bottom", crop.bottom);
 }
 
-void EditorModel::pasteTransform()
+void WorkflowModel::pasteTransform()
 {
-    if (editorui::TriggerNativeAction("actionPasteTransform")) {
+    if (workflowui::TriggerNativeAction("actionPasteTransform")) {
         emit modelUpdated();
         return;
     }
-
     if (!clipboardTransition)
         return;
 
     runTransformAction("UndoPasteTransform", [this](obs_sceneitem_t *item) {
         obs_transform_info oti;
         obs_sceneitem_get_info2(item, &oti);
-
         oti.pos.x = (float)obs_data_get_double(clipboardTransition, "pos_x");
         oti.pos.y = (float)obs_data_get_double(clipboardTransition, "pos_y");
         oti.rot   = (float)obs_data_get_double(clipboardTransition, "rot");
 
         oti.scale.x = (float)obs_data_get_double(clipboardTransition, "scale_x");
         oti.scale.y = (float)obs_data_get_double(clipboardTransition, "scale_y");
-
         oti.alignment = (uint32_t)obs_data_get_int(clipboardTransition, "align");
-
         obs_sceneitem_set_info2(item, &oti);
 
         obs_sceneitem_crop crop;
@@ -1048,18 +968,16 @@ void EditorModel::pasteTransform()
         crop.top    = (int)obs_data_get_int(clipboardTransition, "crop_top");
         crop.right  = (int)obs_data_get_int(clipboardTransition, "crop_right");
         crop.bottom = (int)obs_data_get_int(clipboardTransition, "crop_bottom");
-
         obs_sceneitem_set_crop(item, &crop);
     });
 }
 
-void EditorModel::resetTransform()
+void WorkflowModel::resetTransform()
 {
-    if (editorui::TriggerNativeAction("actionResetTransform")) {
+    if (workflowui::TriggerNativeAction("actionResetTransform")) {
         emit modelUpdated();
         return;
     }
-
     runTransformAction("UndoResetTransform", [](obs_sceneitem_t *item) {
         obs_transform_info oti;
         obs_sceneitem_get_info2(item, &oti);
@@ -1067,7 +985,6 @@ void EditorModel::resetTransform()
         oti.pos.x = 0.0f;
         oti.pos.y = 0.0f;
         oti.rot   = 0.0f;
-
         oti.scale.x = 1.0f;
         oti.scale.y = 1.0f;
 
@@ -1076,7 +993,6 @@ void EditorModel::resetTransform()
         oti.bounds.y = 0.0f;
         oti.bounds_alignment = 0;
         oti.crop_to_bounds = false;
-
         obs_sceneitem_set_info2(item, &oti);
 
         obs_sceneitem_crop crop = {};
@@ -1085,12 +1001,11 @@ void EditorModel::resetTransform()
     });
 }
 
-void EditorModel::editTransform(const char *nameKey,
+void WorkflowModel::editTransform(const char *nameKey,
                                 const std::function<void(obs_sceneitem_t *)> &action)
 {
     runTransformAction(nameKey, action, true);
 }
-
 
 static void item_prop_cb(const char *data)
 {
@@ -1120,12 +1035,11 @@ static void item_prop_cb(const char *data)
         else if (!strcmp(prop, "transition_duration_hide"))
             obs_sceneitem_set_transition_duration(item, false, (uint32_t)value);
     }
-
     if (sceneSrc)
         obs_source_release(sceneSrc);
     obs_data_release(d);
 
-    if (EditorModel *m = EditorModel::instanceForUndo()) {
+    if (WorkflowModel *m = WorkflowModel::instanceForUndo()) {
         m->refreshItemCaches();
         m->modelUpdated();
     }
@@ -1140,7 +1054,6 @@ static void source_prop_cb(const char *data)
     const char *uuid = obs_data_get_string(d, "uuid");
     const char *prop = obs_data_get_string(d, "prop");
     double value = obs_data_get_double(d, "value");
-
     obs_source_t *src = (uuid && *uuid) ? obs_get_source_by_uuid(uuid) : nullptr;
 
     if (src && prop && *prop) {
@@ -1154,8 +1067,7 @@ static void source_prop_cb(const char *data)
     if (src)
         obs_source_release(src);
     obs_data_release(d);
-
-    if (EditorModel *m = EditorModel::instanceForUndo())
+    if (WorkflowModel *m = WorkflowModel::instanceForUndo())
         m->modelUpdated();
 }
 
@@ -1164,7 +1076,6 @@ static void audio_state_cb(const char *data)
     obs_data_t *d = obs_data_create_from_json(data);
     if (!d)
         return;
-
     const char *uuid = obs_data_get_string(d, "uuid");
     obs_source_t *src = (uuid && *uuid) ? obs_get_source_by_uuid(uuid) : nullptr;
 
@@ -1172,7 +1083,6 @@ static void audio_state_cb(const char *data)
         obs_data_t *priv = obs_source_get_private_settings(src);
         obs_data_set_bool(priv, "mixer_hidden", obs_data_get_bool(d, "mixer_hidden"));
         obs_data_release(priv);
-
         obs_source_set_sync_offset(src, obs_data_get_int(d, "sync_ns"));
 
         uint32_t flags = obs_source_get_flags(src);
@@ -1186,24 +1096,21 @@ static void audio_state_cb(const char *data)
         obs_source_set_monitoring_enabled(
             src, obs_data_get_int(d, "monitoring") != 0);
         obs_source_set_audio_mixers(src, (uint32_t)obs_data_get_int(d, "mixers"));
-
         obs_source_release(src);
     }
 
     obs_data_release(d);
-
-    if (EditorModel *m = EditorModel::instanceForUndo())
+    if (WorkflowModel *m = WorkflowModel::instanceForUndo())
         m->modelUpdated();
 }
 
-obs_data_t *EditorModel::captureAudioState(obs_source_t *src)
+obs_data_t *WorkflowModel::captureAudioState(obs_source_t *src)
 {
     obs_data_t *d = obs_data_create();
     if (!src)
         return d;
 
     obs_data_set_string(d, "uuid", obs_source_get_uuid(src));
-
     obs_data_t *priv = obs_source_get_private_settings(src);
     obs_data_set_bool(d, "mixer_hidden", obs_data_get_bool(priv, "mixer_hidden"));
     obs_data_release(priv);
@@ -1215,16 +1122,14 @@ obs_data_t *EditorModel::captureAudioState(obs_source_t *src)
     obs_data_set_int(d, "monitoring",
                      obs_source_get_monitoring_enabled(src) ? 1 : 0);
     obs_data_set_int(d, "mixers", obs_source_get_audio_mixers(src));
-
     return d;
 }
 
-void EditorModel::pushAudioUndo(const char *nameKey, obs_data_t *before,
+void WorkflowModel::pushAudioUndo(const char *nameKey, obs_data_t *before,
                                 obs_data_t *after, bool repeatable)
 {
     const char *b = before ? obs_data_get_json(before) : nullptr;
     const char *a = after ? obs_data_get_json(after) : nullptr;
-
     if (!b || !a || strcmp(b, a) == 0)
         return;
 
@@ -1233,13 +1138,12 @@ void EditorModel::pushAudioUndo(const char *nameKey, obs_data_t *before,
                                       b, a, repeatable);
 }
 
-void EditorModel::pushItemPropUndo(const char *nameKey, obs_sceneitem_t *item,
+void WorkflowModel::pushItemPropUndo(const char *nameKey, obs_sceneitem_t *item,
                                    const char *prop, int before, int after,
                                    bool repeatable)
 {
     if (!item || before == after)
         return;
-
     obs_scene_t *sc = obs_sceneitem_get_scene(item);
     obs_source_t *scs = sc ? obs_scene_get_source(sc) : nullptr;
 
@@ -1254,7 +1158,6 @@ void EditorModel::pushItemPropUndo(const char *nameKey, obs_sceneitem_t *item,
     obs_data_set_int(a, "item_id", obs_sceneitem_get_id(item));
     obs_data_set_string(a, "prop", prop);
     obs_data_set_int(a, "value", after);
-
     const char *bj = obs_data_get_json(b);
     const char *aj = obs_data_get_json(a);
 
@@ -1262,12 +1165,11 @@ void EditorModel::pushItemPropUndo(const char *nameKey, obs_sceneitem_t *item,
                                       item_prop_cb, item_prop_cb,
                                       bj ? bj : "{}", aj ? aj : "{}",
                                       repeatable);
-
     obs_data_release(b);
     obs_data_release(a);
 }
 
-void EditorModel::pushSourcePropUndo(const char *nameKey, obs_source_t *src,
+void WorkflowModel::pushSourcePropUndo(const char *nameKey, obs_source_t *src,
                                      const char *prop, double before, double after,
                                      bool repeatable)
 {
@@ -1283,7 +1185,6 @@ void EditorModel::pushSourcePropUndo(const char *nameKey, obs_source_t *src,
     obs_data_set_string(a, "uuid", obs_source_get_uuid(src));
     obs_data_set_string(a, "prop", prop);
     obs_data_set_double(a, "value", after);
-
     const char *bj = obs_data_get_json(b);
     const char *aj = obs_data_get_json(a);
 
@@ -1295,19 +1196,20 @@ void EditorModel::pushSourcePropUndo(const char *nameKey, obs_source_t *src,
     obs_data_release(b);
     obs_data_release(a);
 }
-void EditorModel::openNativeProperties()
+
+void WorkflowModel::openNativeProperties()
 {
     if (currentSource)
         obs_frontend_open_source_properties(currentSource);
 }
 
-void EditorModel::openNativeSourceFilters()
+void WorkflowModel::openNativeSourceFilters()
 {
     if (currentSource)
         obs_frontend_open_source_filters(currentSource);
 }
 
-void EditorModel::openNativeTransform()
+void WorkflowModel::openNativeTransform()
 {
     if (currentItem)
         obs_frontend_open_sceneitem_edit_transform(currentItem);

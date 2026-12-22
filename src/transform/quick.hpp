@@ -6,7 +6,6 @@ class QuickBox : public QWidget
     Q_OBJECT
 public:
     explicit QuickBox(QWidget *parent = nullptr);
-
 signals:
     void flipHorizontal();
     void flipVertical();

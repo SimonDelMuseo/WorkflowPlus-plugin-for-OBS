@@ -2,7 +2,7 @@
 #include <QWidget>
 #include <QMap>
 
-class EditorModel;
+class WorkflowModel;
 class CopyPasteBox;
 class QuickBox;
 class AlignmentBox;
@@ -13,14 +13,12 @@ class TransformTab : public QWidget
 {
     Q_OBJECT
 public:
-    explicit TransformTab(EditorModel *model, QWidget *parent = nullptr);
-
+    explicit TransformTab(WorkflowModel *model, QWidget *parent = nullptr);
 private slots:
     void refreshUI();
 
 private:
-    EditorModel *model = nullptr;
-
+    WorkflowModel *model = nullptr;
     void setContainerVisible(QWidget *box, bool wantVisible);
     void startBoxAnim(QWidget *box, int from, int to, bool hideAtEnd);
 
@@ -28,6 +26,5 @@ private:
     QuickBox       *quickBox       = nullptr;
     AlignmentBox   *alignmentBox   = nullptr;
     EditBox        *editBox        = nullptr;
-
     QMap<QWidget *, QPropertyAnimation *> boxAnims;
 };

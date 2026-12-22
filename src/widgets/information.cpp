@@ -13,10 +13,8 @@ Information::Information(QWidget *parent)
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
     mainLayout->setAlignment(Qt::AlignCenter);
-
     auto createBox = [&](QLabel *&label, const QString &emoji) {
         QWidget *box = new QWidget(this);
-
         box->setStyleSheet("border: none;");
 
         auto *boxLayout = new QHBoxLayout(box);
@@ -27,10 +25,8 @@ Information::Information(QWidget *parent)
         label = new QLabel(emoji + " -", box);
         label->setAlignment(Qt::AlignCenter);
         boxLayout->addWidget(label);
-
         return box;
     };
-
 
     QWidget *boxType     = createBox(typeLabel,   "🧩");
     QWidget *boxOriginal = createBox(sizeLabel,   "📐");
@@ -55,6 +51,4 @@ void Information::updateInfo(const QString &name,
     sizeLabel->setText("📐 " + size);
     scaledLabel->setText("🔍 " + scaled);
     usedLabel->setText("🗂️ " + QString(obs_module_text("UsedIn")).arg(used));
-
 }
-

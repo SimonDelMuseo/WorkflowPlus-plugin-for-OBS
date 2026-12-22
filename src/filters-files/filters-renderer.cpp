@@ -5,7 +5,7 @@
 #include "filters-proper-renderer.hpp"
 #include "filters-state.hpp"
 #include "src/widgets/box-filters.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -29,9 +29,7 @@ FiltersRenderer::FiltersRenderer(QWidget *parent)
     mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(4);
-
-    state = new FiltersState(this); 
-    
+    state = new FiltersState(this);
 }
 
 void FiltersRenderer::setModel(FiltersModel *m)
@@ -42,7 +40,6 @@ void FiltersRenderer::setModel(FiltersModel *m)
         connect(model, &FiltersModel::filtersChanged,
                 this, &FiltersRenderer::rebuildUI,
                 Qt::UniqueConnection);
-
         connect(this, &FiltersRenderer::resetFilterRequested,
                 model, &FiltersModel::resetFilter,
                 Qt::UniqueConnection);
@@ -54,7 +51,6 @@ void FiltersRenderer::setModel(FiltersModel *m)
                 this, &FiltersRenderer::onFilterRenamed,
                 Qt::UniqueConnection);
     }
-
     rebuildUI();
 }
 
@@ -69,7 +65,6 @@ void FiltersRenderer::animateRowEntrance(QWidget *row, int delay)
     const int target = row->sizeHint().height();
     if (target <= 0)
         return;
-
     row->setMaximumHeight(0);
 
     auto *anim = new QPropertyAnimation(row, "maximumHeight", row);
@@ -77,7 +72,6 @@ void FiltersRenderer::animateRowEntrance(QWidget *row, int delay)
     anim->setStartValue(0);
     anim->setEndValue(target);
     anim->setEasingCurve(QEasingCurve::OutCubic);
-
     connect(anim, &QPropertyAnimation::finished,
             row, [row]() { row->setMaximumHeight(QWIDGETSIZE_MAX); });
 
@@ -133,14 +127,12 @@ bool FiltersRenderer::eventFilter(QObject *obj, QEvent *event)
         }
         return QWidget::eventFilter(obj, event);
     }
-
     QWidget *box = label->parentWidget();
     if (!box)
         return QWidget::eventFilter(obj, event);
 
     FilterNameEdit *edit = box->findChild<FilterNameEdit*>();
     QCheckBox *selectCheck = box->findChild<QCheckBox*>("filterSelectCheck");
-
     if (event->type() == QEvent::MouseButtonDblClick) {
         if (!edit)
             return false;
@@ -152,7 +144,6 @@ bool FiltersRenderer::eventFilter(QObject *obj, QEvent *event)
 
         return true;
     }
-
     if (event->type() == QEvent::MouseButtonPress) {
         if (selectCheck) {
             selectCheck->setChecked(true);
@@ -166,7 +157,6 @@ bool FiltersRenderer::eventFilter(QObject *obj, QEvent *event)
 
         return true;
     }
-
     return QWidget::eventFilter(obj, event);
 }
 
@@ -187,9 +177,7 @@ void FiltersRenderer::rebuildUI()
         if (now == lastRenderedNames)
             return;
     }
-
     QHash<QString, bool> expandedBefore;
-
     const QVector<QString> renderedBefore = lastRenderedNames;
 
     {
@@ -206,12 +194,10 @@ void FiltersRenderer::rebuildUI()
             child->widget()->deleteLater();
         delete child;
     }
-
     effectFilters.clear();
     audioFilters.clear();
 
     auto filters = model->getFilters();
-
     for (auto *f : filters) {
         uint32_t flags = obs_source_get_output_flags(f);
         bool isAudio = (flags & OBS_SOURCE_AUDIO) != 0;
@@ -228,9 +214,7 @@ void FiltersRenderer::rebuildUI()
             : audioFilters;
 
     int newRows = 0;
-
     for (int index = 0; index < (int)activeList.size(); ++index) {
-
         obs_source_t *f = activeList[index];
         const char *name = obs_source_get_name(f);
 
@@ -250,7 +234,6 @@ void FiltersRenderer::rebuildUI()
         btnExpand->setProperty("class", "indicator-expand");
         btnExpand->setCheckable(true);
         btnExpand->setFixedSize(20, 20);
-
         QString filterName = QString::fromUtf8(obs_source_get_name(f));
         bool wasExpanded = expandedBefore.value(filterName, false);
         btnExpand->setChecked(!wasExpanded);
@@ -264,7 +247,6 @@ void FiltersRenderer::rebuildUI()
         auto *label = new QLabel(QString::fromUtf8(name), box);
         label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         label->installEventFilter(this);
-
         applyFilterNameVisibility(label, obs_source_enabled(f));
 
         connect(btnVisible, &QCheckBox::toggled, this, [=](bool checked) {
@@ -275,7 +257,6 @@ void FiltersRenderer::rebuildUI()
                 return;
             model->setFilterVisibility(realIndex, checked);
         });
-
         auto *edit = new FilterNameEdit(QString::fromUtf8(name), box);
         edit->setVisible(false);
         edit->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -294,7 +275,6 @@ void FiltersRenderer::rebuildUI()
             edit->setVisible(false);
             label->setVisible(true);
         };
-
         connect(edit, &QLineEdit::editingFinished, this, finishEditing);
         connect(edit, &FilterNameEdit::lostFocus, this, finishEditing);
 
@@ -303,9 +283,9 @@ void FiltersRenderer::rebuildUI()
         btnReset->setProperty("class", "icon-reset");
         btnReset->setFixedSize(20, 20);
         btnReset->setIconSize(QSize(14, 14));
-        editorui::SetButtonIcon(
+        workflowui::SetButtonIcon(
             btnReset,
-            editorui::GetIconPath("Reset.svg").c_str()
+            workflowui::GetIconPath("Reset.svg").c_str()
         );
         btnReset->setStyleSheet("background: transparent; border: none;");
 
@@ -342,7 +322,6 @@ void FiltersRenderer::rebuildUI()
         auto *selectCheck = new QCheckBox(box);
         selectCheck->setObjectName("filterSelectCheck");
         selectCheck->setFixedSize(20, 20);
-
         connect(selectCheck, &QCheckBox::toggled, this,
                 [this](bool) { emit selectionStateChanged(); });
 
@@ -351,28 +330,24 @@ void FiltersRenderer::rebuildUI()
         btnPopup->setFixedSize(20, 20);
         btnPopup->setObjectName("popoutButton");
         btnPopup->setIconSize(QSize(14, 14));
-        editorui::SetButtonIcon(
+        workflowui::SetButtonIcon(
             btnPopup,
-            editorui::GetIconPath("Popout.svg").c_str()
+            workflowui::GetIconPath("Popout.svg").c_str()
         );
         btnPopup->setStyleSheet("QPushButton { background: transparent; padding: 0; border: none; }");
 
         connect(btnPopup, &QPushButton::clicked, this, [=]() {
             int realIndex = model->indexOfFilter(f);
             if (realIndex >= 0) {
-
                 auto *popup = new FilterWindow();
                 popup->setModel(model, realIndex);
                 popup->show();
-
                 emit popoutCreated(popup);
-
                 btnExpand->setChecked(true);
 
                 auto propsList = container->findChildren<FiltersProperRenderer*>();
                 for (auto *p : propsList)
                     p->setVisible(false);
-
                 selectCheck->setChecked(false);
             }
         });
@@ -387,23 +362,18 @@ void FiltersRenderer::rebuildUI()
         h->addWidget(btnDown);
         h->addWidget(selectCheck);
         h->addWidget(btnPopup);
-
         v->addWidget(box);
 
         auto *props = new FiltersProperRenderer(container);
         props->setVisible(wasExpanded);
         if (wasExpanded)
             props->setFilter(f);
-
         v->addWidget(props);
-
         connect(btnExpand, &QCheckBox::toggled, this, [=](bool checked) {
-
             bool expanded = !checked;
 
             QString filterName2 = QString::fromUtf8(obs_source_get_name(f));
             state->setExpanded(filterName2, expanded);
-
             if (expanded) {
                 selectCheck->setChecked(true);
 
@@ -412,7 +382,6 @@ void FiltersRenderer::rebuildUI()
                     if (chk != selectCheck)
                         chk->setChecked(false);
                 }
-
                 props->setVisible(true);
                 props->setFilter(f);
                 emit filterExpanded(index);
@@ -423,13 +392,11 @@ void FiltersRenderer::rebuildUI()
                 emit filterCollapsed(index);
             }
         });
-
         mainLayout->addWidget(container);
 
         if (!renderedBefore.contains(QString::fromUtf8(name)))
             animateRowEntrance(container, newRows++ * 40);
     }
-
     mainLayout->addStretch();
 
     lastRenderedNames.clear();
@@ -437,7 +404,6 @@ void FiltersRenderer::rebuildUI()
         lastRenderedNames.append(QString::fromUtf8(obs_source_get_name(f)));
     lastRenderedCategory = currentCategory;
     renderedOnce = true;
-
     emit selectionStateChanged();
 }
 
@@ -490,7 +456,6 @@ void FiltersRenderer::popoutAll()
         auto *popup = new FilterWindow();
         popup->setModel(model, model->indexOfFilter(f));
         popup->show();
-
         emit popoutCreated(popup);
     }
 
@@ -516,7 +481,6 @@ void FiltersRenderer::removeSelectedFilters()
 {
     if (!model)
         return;
-
     const auto checks = findChildren<QCheckBox*>("filterSelectCheck");
 
     int selectedCount = 0;
@@ -524,10 +488,8 @@ void FiltersRenderer::removeSelectedFilters()
         if (chk->isChecked())
             selectedCount++;
     }
-
     if (selectedCount == 0)
         return;
-
     QString message;
 
     if (selectedCount == 1) {
@@ -536,7 +498,6 @@ void FiltersRenderer::removeSelectedFilters()
         message = QString::fromUtf8(obs_module_text("DeleteFilterConfirmMultiple"))
                       .arg(selectedCount);
     }
-
     message += "\n\n" + QString::fromUtf8(obs_module_text("DeleteFilterIrreversible"));
 
     QMessageBox::StandardButton reply = QMessageBox::question(
@@ -546,7 +507,6 @@ void FiltersRenderer::removeSelectedFilters()
         QMessageBox::Ok | QMessageBox::Cancel,
         QMessageBox::Cancel
     );
-
     if (reply != QMessageBox::Ok)
         return;
 
@@ -554,7 +514,6 @@ void FiltersRenderer::removeSelectedFilters()
         (currentCategory == FilterCategory::Effect)
             ? effectFilters
             : audioFilters;
-
     int count = checks.size();
     if ((int)activeList.size() < count)
         count = (int)activeList.size();
@@ -562,7 +521,6 @@ void FiltersRenderer::removeSelectedFilters()
     for (int i = count - 1; i >= 0; --i) {
         if (!checks[i]->isChecked())
             continue;
-
         obs_source_t *f = activeList[i];
         int realIndex = model->indexOfFilter(f);
 
@@ -597,7 +555,6 @@ void FiltersRenderer::onFilterVisibilityChanged(obs_source_t *filter,
             break;
         }
     }
-
     if (QLabel *label = container->findChild<QLabel *>())
         applyFilterNameVisibility(label, enabled);
 }
@@ -609,7 +566,6 @@ void FiltersRenderer::onFilterRenamed(obs_source_t *filter,
     QWidget *container = rowForFilter(filter);
     if (idx < 0)
         return;
-
     const QString newName =
         QString::fromUtf8(obs_source_get_name(filter));
 
@@ -621,7 +577,6 @@ void FiltersRenderer::onFilterRenamed(obs_source_t *filter,
             break;
         }
     }
-
     if (!container)
         return;
 
@@ -642,13 +597,11 @@ void FiltersRenderer::copyFromHeader()
         (currentCategory == FilterCategory::Effect)
             ? effectFilters
             : audioFilters;
-
     auto checks = findChildren<QCheckBox*>("filterSelectCheck");
 
     int count = (int)activeList.size();
     if (checks.size() < count)
         count = (int)checks.size();
-
     clearCopiedFilters();
 
     for (int i = 0; i < count; ++i) {
@@ -672,7 +625,6 @@ void FiltersRenderer::pasteFromHeader()
             : audioFilters;
 
     auto checks = findChildren<QCheckBox*>("filterSelectCheck");
-
     int count = (int)activeList.size();
     if (checks.size() < count)
         count = (int)checks.size();
@@ -683,7 +635,6 @@ void FiltersRenderer::pasteFromHeader()
         emit pasteRequested(realIndex);
         return;
     }
-
     int targetIndex = -1;
 
     for (int i = 0; i < count; ++i) {
@@ -692,7 +643,6 @@ void FiltersRenderer::pasteFromHeader()
             break;
         }
     }
-
     if (targetIndex == -1)
         targetIndex = count - 1;
 

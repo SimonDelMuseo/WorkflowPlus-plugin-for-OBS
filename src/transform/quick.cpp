@@ -1,6 +1,6 @@
 #include "quick.hpp"
 #include "src/widgets/box.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -23,7 +23,6 @@ QuickBox::QuickBox(QWidget *parent)
     auto *line = new QHBoxLayout();
     line->setContentsMargins(0, 0, 0, 0);
     line->setSpacing(8);
-
     line->addWidget(makeSubtitleLabel("RotateTitle", box));
 
     auto *btnRotCW = new QPushButton(box);
@@ -33,9 +32,9 @@ QuickBox::QuickBox(QWidget *parent)
     btnRotCW->setText(obs_module_text("Rotate90CW"));
     btnRotCW->setToolTip(obs_module_text("Rotate90CWTip"));
     btnRotCW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnRotCW,
-        editorui::GetIconPath("Rotate90-right.svg").c_str()
+        workflowui::GetIconPath("Rotate90-right.svg").c_str()
     );
     line->addWidget(btnRotCW);
 
@@ -46,9 +45,9 @@ QuickBox::QuickBox(QWidget *parent)
     btnRotCCW->setText(obs_module_text("Rotate90CCW"));
     btnRotCCW->setToolTip(obs_module_text("Rotate90CCWTip"));
     btnRotCCW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnRotCCW,
-        editorui::GetIconPath("Rotate90-left.svg").c_str()
+        workflowui::GetIconPath("Rotate90-left.svg").c_str()
     );
     line->addWidget(btnRotCCW);
 
@@ -59,14 +58,12 @@ QuickBox::QuickBox(QWidget *parent)
     btnRot180->setText(obs_module_text("Rotate180"));
     btnRot180->setToolTip(obs_module_text("Rotate180Tip"));
     btnRot180->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnRot180,
-        editorui::GetIconPath("Rotate180.svg").c_str()
+        workflowui::GetIconPath("Rotate180.svg").c_str()
     );
     line->addWidget(btnRot180);
-
     line->addSpacing(8);
-
     line->addWidget(makeSubtitleLabel("FlipTitle", box));
 
     auto *btnFlipH = new QPushButton(box);
@@ -78,9 +75,9 @@ QuickBox::QuickBox(QWidget *parent)
     btnFlipH->setStyleSheet(QStringLiteral(
         "#flipHorizontalButton { height: 28px; max-height: 28px;"
         " min-height: 28px; margin: 0px; padding: 0px; }"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnFlipH,
-        editorui::GetIconPath("Flip-horizontal.svg").c_str()
+        workflowui::GetIconPath("Flip-horizontal.svg").c_str()
     );
     line->addWidget(btnFlipH);
 
@@ -93,12 +90,11 @@ QuickBox::QuickBox(QWidget *parent)
     btnFlipV->setStyleSheet(QStringLiteral(
         "#flipVerticalButton { height: 28px; max-height: 28px;"
         " min-height: 28px; margin: 0px; padding: 0px; }"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnFlipV,
-        editorui::GetIconPath("Flip-vertical.svg").c_str()
+        workflowui::GetIconPath("Flip-vertical.svg").c_str()
     );
     line->addWidget(btnFlipV);
-
     auto *inner = qobject_cast<QVBoxLayout*>(box->layout());
     if (inner)
         inner->addLayout(line);
@@ -106,7 +102,6 @@ QuickBox::QuickBox(QWidget *parent)
     auto *main = new QVBoxLayout(this);
     main->setContentsMargins(0, 0, 0, 0);
     main->addWidget(box);
-
     connect(btnFlipH, &QPushButton::clicked, this, &QuickBox::flipHorizontal);
     connect(btnFlipV, &QPushButton::clicked, this, &QuickBox::flipVertical);
 

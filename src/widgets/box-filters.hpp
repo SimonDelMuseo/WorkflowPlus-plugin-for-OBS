@@ -8,7 +8,6 @@ class BoxFilters : public QWidget
 
 public:
     explicit BoxFilters(QWidget *parent = nullptr);
-
 protected:
     void paintEvent(QPaintEvent *event) override;
 };

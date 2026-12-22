@@ -7,18 +7,16 @@ class QLabel;
 class QPushButton;
 class QComboBox;
 class QSpinBox;
-class EditorModel;
+class WorkflowModel;
 
 class Transitions : public QWidget
 {
     Q_OBJECT
-
 public:
-    explicit Transitions(EditorModel *model, QWidget *parent = nullptr);
+    explicit Transitions(WorkflowModel *model, QWidget *parent = nullptr);
 
     void updateShowLabel(const QString & = QString());
     void updateHideLabel(const QString & = QString());
-
 private:
     void buildShowTransition(Box *box);
     void buildHideTransition(Box *box);
@@ -28,11 +26,8 @@ private:
     void connectConfigButton();
     void connectTimeControl();
     void connectTimeControlHide();
-
     void refreshControlStates();
-
-    EditorModel *model = nullptr;
-
+    WorkflowModel *model = nullptr;
     bool m_applyingTransition = false;
 
     QComboBox   *labelShow = nullptr;

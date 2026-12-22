@@ -2,13 +2,13 @@
 
 #include "notes-tab.hpp"
 
-class EditorModel;
+class WorkflowModel;
 class QPropertyAnimation;
 
 class SourceNotesTab : public NotesTab
 {
 public:
-    explicit SourceNotesTab(EditorModel *model, QWidget *parent = nullptr);
+    explicit SourceNotesTab(WorkflowModel *model, QWidget *parent = nullptr);
 
 protected:
     QString uuidForCurrent() const override;

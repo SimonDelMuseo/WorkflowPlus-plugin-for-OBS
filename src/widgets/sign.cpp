@@ -1,6 +1,6 @@
 #include "sign.hpp"
-#include "editor-model.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-model.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -10,12 +10,11 @@
 static constexpr int kSignHeight = 23;
 static constexpr int kSignAnimMs = 300;
 
-Sign::Sign(EditorModel *model, QWidget *parent)
+Sign::Sign(WorkflowModel *model, QWidget *parent)
     : QWidget(parent)
     , model(model)
 {
     setMaximumHeight(0);
-
     auto *lay = new QHBoxLayout(this);
     lay->setContentsMargins(0, 0, 0, 0);
     lay->setSpacing(0);
@@ -41,9 +40,8 @@ Sign::Sign(EditorModel *model, QWidget *parent)
     });
 
     if (model)
-        connect(model, &EditorModel::modelUpdated,
+        connect(model, &WorkflowModel::modelUpdated,
                 this, &Sign::refreshState);
-
     refreshState();
 }
 
@@ -63,7 +61,6 @@ void Sign::refreshState()
         }
         return;
     }
-
     animateTo(wantShow);
 }
 
@@ -71,7 +68,6 @@ void Sign::animateTo(bool wantShow)
 {
     if (wantShow == shown)
         return;
-
     shown = wantShow;
     anim->stop();
 
@@ -87,6 +83,6 @@ void Sign::paintEvent(QPaintEvent *event)
     QWidget::paintEvent(event);
 
     QPainter p(this);
-    p.setPen(QPen(editorui::GetPanelLineColor(), 1));
+    p.setPen(QPen(workflowui::GetPanelLineColor(), 1));
     p.drawLine(0, 0, width(), 0);
 }

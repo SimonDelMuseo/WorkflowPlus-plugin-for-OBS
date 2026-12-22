@@ -62,7 +62,6 @@ void AlignmentSelector::paintEvent(QPaintEvent *)
 
     const int cellW = gridRect().width() / 3;
     const int cellH = gridRect().height() / 3;
-
     for (int i = 0; i < 9; ++i) {
         QRect rect = cellRect(i);
         rect = rect.adjusted(0, 0, -1, -1);
@@ -91,7 +90,6 @@ void AlignmentSelector::paintEvent(QPaintEvent *)
             radioOpt.state |= QStyle::State_On;
         if (i == focusedCell && hasFocus())
             radioOpt.state |= QStyle::State_HasFocus;
-
         style->drawPrimitive(QStyle::PE_IndicatorRadioButton,
                              &radioOpt, &painter, this);
         style->drawPrimitive(QStyle::PE_Frame, &frameOpt, &painter, this);
@@ -109,7 +107,6 @@ void AlignmentSelector::paintEvent(QPaintEvent *)
     }
 }
 
-
 QRect AlignmentSelector::cellRect(int index) const
 {
     const int col = index % 3;
@@ -118,7 +115,6 @@ QRect AlignmentSelector::cellRect(int index) const
     const QRect grid = gridRect();
     const int cellW = grid.width() / 3;
     const int cellH = grid.height() / 3;
-
     return QRect(col * cellW + grid.left(),
                  row * cellH + grid.top(), cellW, cellH);
 }
@@ -151,7 +147,6 @@ Qt::Alignment AlignmentSelector::cellAlignment(int index) const
         vAlign = Qt::AlignBottom;
         break;
     }
-
     return hAlign | vAlign;
 }
 
@@ -170,7 +165,6 @@ QRect AlignmentSelector::gridRect() const
         y = (height() - side) / 2;
     else if (alignmentMembers & Qt::AlignBottom)
         y = height() - side;
-
     return QRect(x, y, side, side);
 }
 
@@ -194,7 +188,6 @@ void AlignmentSelector::mouseMoveEvent(QMouseEvent *event)
         }
         return;
     }
-
     const int col = (pos.x() - grid.left()) / cellW;
     const int row = (pos.y() - grid.top()) / cellH;
     const int cell = row * 3 + col;
@@ -210,14 +203,12 @@ void AlignmentSelector::mousePressEvent(QMouseEvent *event)
     const QRect grid = gridRect();
     const int cellW = grid.width() / 3;
     const int cellH = grid.height() / 3;
-
     const QPoint pos = event->position().toPoint();
     if (!grid.contains(pos))
         return;
 
     const int col = (pos.x() - grid.left()) / cellW;
     const int row = (pos.y() - grid.top()) / cellH;
-
     selectCell(row * 3 + col);
 }
 
@@ -248,7 +239,6 @@ void AlignmentSelector::keyPressEvent(QKeyEvent *event)
         QWidget::keyPressEvent(event);
         return;
     }
-
     moveFocusedCell(moveX, moveY);
 }
 
@@ -259,7 +249,6 @@ void AlignmentSelector::moveFocusedCell(int moveX, int moveY)
 
     row = std::clamp(row + moveY, 0, 2);
     col = std::clamp(col + moveX, 0, 2);
-
     setFocusedCell(row * 3 + col);
 }
 

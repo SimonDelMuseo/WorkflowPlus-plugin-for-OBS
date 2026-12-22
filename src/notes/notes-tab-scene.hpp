@@ -2,13 +2,12 @@
 
 #include "notes-tab.hpp"
 
-class EditorModel;
+class WorkflowModel;
 
 class SceneNotesTab : public NotesTab
 {
 public:
-    explicit SceneNotesTab(EditorModel *model, QWidget *parent = nullptr);
-
+    explicit SceneNotesTab(WorkflowModel *model, QWidget *parent = nullptr);
 protected:
     QString uuidForCurrent() const override;
 };

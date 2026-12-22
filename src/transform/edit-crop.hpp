@@ -8,7 +8,6 @@ class EditCrop : public QWidget
     Q_OBJECT
 public:
     explicit EditCrop(QWidget *parent = nullptr);
-
     void setCrop(double left, double top, double right, double bottom);
 
 signals:

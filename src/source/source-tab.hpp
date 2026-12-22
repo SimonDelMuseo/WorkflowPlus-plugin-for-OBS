@@ -4,7 +4,7 @@
 #include <QColor>
 #include <QMap>
 
-class EditorModel;
+class WorkflowModel;
 class CopyPaste;
 class SourceColor;
 class Transitions;
@@ -18,24 +18,20 @@ class SourceTab : public QWidget
     Q_OBJECT
 
 public:
-    explicit SourceTab(EditorModel *model, QWidget *parent = nullptr);
-
+    explicit SourceTab(WorkflowModel *model, QWidget *parent = nullptr);
 private:
     void refreshUI();
 
     void setContainerVisible(QWidget *box, bool wantVisible);
     void startBoxAnim(QWidget *box, int from, int to, bool hideAtEnd);
-
     void applyCustomColor(const QColor &color);
-
-    EditorModel *model = nullptr;
+    WorkflowModel *model = nullptr;
 
     CopyPaste     *copyPaste     = nullptr;
     SourceColor   *sourceColor   = nullptr;
-    Transitions   *transitions   = nullptr;   
+    Transitions   *transitions   = nullptr;
     ImageSettings *imageSettings = nullptr;
     VideoSettings *videoSettings = nullptr;
     AudioSettings *audioSettings = nullptr;
-
     QMap<QWidget *, QPropertyAnimation *> boxAnims;
 };

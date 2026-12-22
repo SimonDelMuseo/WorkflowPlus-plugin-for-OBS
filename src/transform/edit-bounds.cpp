@@ -13,7 +13,6 @@
 #include <QFont>
 #include <obs-module.h>
 
-
 static QLabel *makeSubtitleLabel(const char *key, QWidget *parent)
 {
     auto *lbl = new QLabel(obs_module_text(key), parent);
@@ -49,9 +48,7 @@ EditBounds::EditBounds(QWidget *parent)
     boxLeft->setHorizontalSpacing(8);
     boxLeft->setVerticalSpacing(2);
     boxLeft->setContentsMargins(0, 0, 0, 0);
-
     boxLeft->addWidget(makeSubtitleLabel("Bounds", this), 0, 0, 1, 3);
-
     comboType = new QComboBox(this);
 
     comboType->addItem(obs_module_text("Basic.TransformWindow.BoundsType.None"));
@@ -64,9 +61,7 @@ EditBounds::EditBounds(QWidget *parent)
 
     connect(comboType, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &EditBounds::boundsTypeChanged);
-
     boxLeft->addWidget(comboType, 1, 0, 1, 3);
-
     {
         boxLeft->addWidget(makeFieldLabel(obs_module_text("Width"), this), 2, 0);
 
@@ -82,7 +77,6 @@ EditBounds::EditBounds(QWidget *parent)
                 this, &EditBounds::cropToBoundsChanged);
         boxLeft->addWidget(chkCrop, 2, 2);
     }
-
     {
         boxLeft->addWidget(makeFieldLabel(obs_module_text("Height"), this), 3, 0);
 
@@ -93,24 +87,20 @@ EditBounds::EditBounds(QWidget *parent)
         boxLeft->addWidget(spinH, 3, 1);
     }
 
-
     auto *boxRight = new QVBoxLayout();
     boxRight->setContentsMargins(0, 0, 0, 0);
     boxRight->setSpacing(4);
-
     boxRight->addWidget(makeSubtitleLabel("Alignment", this));
 
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(4);
-
         grid = new AlignmentSelector(this);
         grid->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         row->addWidget(grid, 0);
 
         connect(grid, &AlignmentSelector::alignmentChanged,
                 this, &EditBounds::alignmentChanged);
-
         row->addStretch(1);
         boxRight->addLayout(row);
     }
@@ -136,7 +126,6 @@ EditBounds::EditBounds(QWidget *parent)
 
     main->addLayout(boxLeft);
     main->addLayout(boxRight);
-
     main->setStretch(0, 2);
     main->setStretch(1, 1);
 }
@@ -146,7 +135,6 @@ void EditBounds::setBoundsType(int index)
     const bool bc = comboType->blockSignals(true);
     comboType->setCurrentIndex(index);
     comboType->blockSignals(bc);
-
     bool disableGrid  = false;
     bool disableSpin  = false;
     bool disableCrop  = false;
@@ -184,12 +172,10 @@ void EditBounds::setBoundsType(int index)
         disableCrop = true;
         break;
     }
-
     grid->setButtonsEnabled(!disableGrid);
 
     spinW->setDisabled(disableSpin);
     spinH->setDisabled(disableSpin);
-
     chkCrop->setDisabled(disableCrop);
 }
 
@@ -200,7 +186,6 @@ void EditBounds::setBoundsSize(double w, double h)
 
     spinW->setValue(w);
     spinH->setValue(h);
-
     spinW->blockSignals(bw);
     spinH->blockSignals(bh);
 }

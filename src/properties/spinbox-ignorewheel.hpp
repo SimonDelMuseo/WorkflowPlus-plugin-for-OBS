@@ -9,7 +9,6 @@ class SpinBoxIgnoreScroll : public QSpinBox {
 
 public:
 	SpinBoxIgnoreScroll(QWidget *parent = nullptr);
-
 protected:
 	virtual void wheelEvent(QWheelEvent *event) override;
 };

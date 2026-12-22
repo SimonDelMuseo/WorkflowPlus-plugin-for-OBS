@@ -19,22 +19,17 @@ public:
 signals:
     void posXChanged(double);
     void posYChanged(double);
-
     void widthChanged(double);
     void heightChanged(double);
-
     void rotationChanged(double);
 
     void alignmentChanged(int);
-
 private:
     QDoubleSpinBox *spinX = nullptr;
     QDoubleSpinBox *spinY = nullptr;
 
     QDoubleSpinBox *spinW = nullptr;
     QDoubleSpinBox *spinH = nullptr;
-
     QDoubleSpinBox *spinRot = nullptr;
-
     AlignmentSelector *grid = nullptr;
 };

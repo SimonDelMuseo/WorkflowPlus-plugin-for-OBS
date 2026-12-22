@@ -1,7 +1,7 @@
 #include "copy-paste.hpp"
 #include "src/widgets/box.hpp"
-#include "editor-model.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-model.hpp"
+#include "workflow-ui-helpers.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -21,7 +21,6 @@ CopyPaste::CopyPaste(QWidget *parent)
     : QWidget(parent)
 {
     auto *box = new Box(this);
-
     auto *layout = new QHBoxLayout();
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(10);
@@ -31,9 +30,9 @@ CopyPaste::CopyPaste(QWidget *parent)
     btnCopy->setObjectName("copyButton");
     btnCopy->setIconSize(QSize(18, 18));
     btnCopy->setText(obs_module_text("Copy"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnCopy,
-        editorui::GetIconPath("Copy.svg").c_str()
+        workflowui::GetIconPath("Copy.svg").c_str()
     );
 
     btnPasteRef = new QPushButton(box);
@@ -41,19 +40,19 @@ CopyPaste::CopyPaste(QWidget *parent)
     btnPasteRef->setObjectName("pasteButton");
     btnPasteRef->setIconSize(QSize(18, 18));
     btnPasteRef->setText(obs_module_text("PasteReference"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnPasteRef,
-        editorui::GetIconPath("Paste.svg").c_str()
+        workflowui::GetIconPath("Paste.svg").c_str()
     );
 
     btnPasteDup = new QPushButton(box);
-    btnPasteDup->setFixedHeight(26);  
+    btnPasteDup->setFixedHeight(26);
     btnPasteDup->setObjectName("pasteButton");
     btnPasteDup->setIconSize(QSize(18, 18));
     btnPasteDup->setText(obs_module_text("PasteDuplicate"));
-    editorui::SetButtonIcon(
+    workflowui::SetButtonIcon(
         btnPasteDup,
-        editorui::GetIconPath("Paste.svg").c_str()
+        workflowui::GetIconPath("Paste.svg").c_str()
     );
 
     layout->addStretch();
@@ -66,7 +65,6 @@ CopyPaste::CopyPaste(QWidget *parent)
     if (boxLayout) {
         boxLayout->addLayout(layout);
     }
-
     auto *mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->addWidget(box);
@@ -74,14 +72,12 @@ CopyPaste::CopyPaste(QWidget *parent)
     connect(btnCopy, &QPushButton::clicked, this, [this]() {
         if (!model)
             return;
-
-        if (editorui::TriggerNativeAction("actionCopySource"))
+        if (workflowui::TriggerNativeAction("actionCopySource"))
             return;
 
         obs_sceneitem_t *si = model->currentSceneItem();
         if (!si)
             return;
-
         obs_source_t *src = obs_sceneitem_get_source(si);
         if (!src)
             return;
@@ -93,71 +89,57 @@ CopyPaste::CopyPaste(QWidget *parent)
 
         obs_source_get_ref(src);
         g_clipboardSource = src;
-
         g_hasSourceClipboard = true;
     });
 
     connect(btnPasteRef, &QPushButton::clicked, this, [this]() {
         if (!model)
             return;
-
-        if (editorui::TriggerNativeAction("actionPasteRef"))
+        if (workflowui::TriggerNativeAction("actionPasteRef"))
             return;
 
         if (!g_hasSourceClipboard || !g_clipboardSource)
             return;
-
         if (obs_source_is_group(g_clipboardSource))
             return;
-
 
         obs_scene_t *scene = model->currentScene();
         if (!scene)
             return;
-
         obs_source_get_ref(g_clipboardSource);
 
         obs_sceneitem_t *newItem =
             obs_scene_add(scene, g_clipboardSource);
-
         obs_source_release(g_clipboardSource);
-
         if (!newItem)
             return;
 
         model->setSelectedItem(newItem);
     });
-
-
     connect(btnPasteDup, &QPushButton::clicked, this, [this]() {
         if (!model)
             return;
 
-        if (editorui::TriggerNativeAction("actionPasteDup"))
+        if (workflowui::TriggerNativeAction("actionPasteDup"))
             return;
-
         if (!g_clipboardSource)
             return;
 
         if (obs_source_get_output_flags(g_clipboardSource) &
             OBS_SOURCE_DO_NOT_DUPLICATE)
             return;
-
         obs_scene_t *scene = model->currentScene();
         if (!scene)
             return;
 
         const char *origName = obs_source_get_name(g_clipboardSource);
         QString baseName = QString::fromUtf8(origName);
-
         int maxIndex = 1;
-
         QPair<QString,int> nameData(baseName, maxIndex);
 
         obs_scene_enum_items(
             scene,
             [](obs_scene_t *, obs_sceneitem_t *si, void *param) -> bool {
-
                 auto *data = static_cast<QPair<QString,int>*>(param);
                 QString base = data->first;
                 int &maxIdx = data->second;
@@ -165,7 +147,6 @@ CopyPaste::CopyPaste(QWidget *parent)
                 obs_source_t *src = obs_sceneitem_get_source(si);
                 if (!src)
                     return true;
-
                 QString name = QString::fromUtf8(obs_source_get_name(src));
 
                 if (name == base) {
@@ -184,13 +165,10 @@ CopyPaste::CopyPaste(QWidget *parent)
             },
             &nameData
         );
-
         maxIndex = nameData.second;
 
         QString finalName = QString("%1 %2").arg(baseName).arg(maxIndex);
 ;
-
-
         const char *source_id = obs_source_get_id(g_clipboardSource);
         obs_data_t *settings = obs_source_get_settings(g_clipboardSource);
         obs_data_addref(settings);
@@ -200,35 +178,29 @@ CopyPaste::CopyPaste(QWidget *parent)
                             finalName.toUtf8().constData(),
                             settings,
                             nullptr);
-
         obs_data_release(settings);
-
         if (!dupSource)
             return;
 
         obs_sceneitem_t *newItem = obs_scene_add(scene, dupSource);
         obs_source_release(dupSource);
-
         if (!newItem)
             return;
-
         model->setSelectedItem(newItem);
 
     });
-
     connect(btnCopy, &QPushButton::clicked,
             this, &CopyPaste::refreshStates);
 }
 
 bool CopyPaste::hasClipboard() const
 {
-    QAction *pasteRef = editorui::FindNativeAction("actionPasteRef");
+    QAction *pasteRef = workflowui::FindNativeAction("actionPasteRef");
     if (pasteRef && pasteRef->isEnabled())
         return true;
-    QAction *pasteDup = editorui::FindNativeAction("actionPasteDup");
+    QAction *pasteDup = workflowui::FindNativeAction("actionPasteDup");
     if (pasteDup && pasteDup->isEnabled())
         return true;
-
     return g_hasSourceClipboard && g_clipboardSource != nullptr;
 }
 
@@ -236,12 +208,10 @@ void CopyPaste::refreshStates()
 {
     if (!model)
         return;
-
     const bool hasSelection = model->selectedItem() != nullptr;
 
-    QAction *nativeRef = editorui::FindNativeAction("actionPasteRef");
-    QAction *nativeDup = editorui::FindNativeAction("actionPasteDup");
-
+    QAction *nativeRef = workflowui::FindNativeAction("actionPasteRef");
+    QAction *nativeDup = workflowui::FindNativeAction("actionPasteDup");
     const bool nativeClip = (nativeRef && nativeRef->isEnabled()) ||
                             (nativeDup && nativeDup->isEnabled());
 

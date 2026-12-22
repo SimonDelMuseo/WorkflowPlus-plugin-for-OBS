@@ -1,7 +1,7 @@
 #include <obs-module.h>
 
-#include "editor-widget.hpp"
-#include "editor-model.hpp"
+#include "workflow-widget.hpp"
+#include "workflow-model.hpp"
 
 #include "src/source/source-tab.hpp"
 #include "src/properties/properties-tab.hpp"
@@ -17,12 +17,11 @@
 #include <QStackedWidget>
 #include <QPropertyAnimation>
 
-EditorWidget::EditorWidget(EditorModel *model, QWidget *parent)
+WorkflowWidget::WorkflowWidget(WorkflowModel *model, QWidget *parent)
     : QWidget(parent)
     , model(model)
 {
     tabs = new QTabWidget(this);
-
     tabs->setStyleSheet(
         QStringLiteral("QTabWidget::pane { border: none; }"));
 
@@ -35,70 +34,66 @@ EditorWidget::EditorWidget(EditorModel *model, QWidget *parent)
                  obs_module_text("SceneNotesTab"));
     tabs->addTab(new SourceNotesTab(model, this),
                  obs_module_text("SourceNotesTab"));
-    
     tabs->tabBar()->hide();
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(tabs);
-
    connect(tabs, &QTabWidget::currentChanged,
-        this, &EditorWidget::onTabChanged);
-
+        this, &WorkflowWidget::onTabChanged);
 }
 
-void EditorWidget::showSourceTab()
+void WorkflowWidget::showSourceTab()
 {
     if (tabs)
         tabs->setCurrentIndex(0);
 }
 
-void EditorWidget::showPropertiesTab()
+void WorkflowWidget::showPropertiesTab()
 {
     if (tabs)
         tabs->setCurrentIndex(1);
 }
 
-void EditorWidget::showFiltersTab()
+void WorkflowWidget::showFiltersTab()
 {
     if (tabs)
         tabs->setCurrentIndex(2);
 }
 
-void EditorWidget::showSceneFiltersTab()
+void WorkflowWidget::showSceneFiltersTab()
 {
     if (tabs)
         tabs->setCurrentIndex(3);
 }
 
-void EditorWidget::showTransformTab()
+void WorkflowWidget::showTransformTab()
 {
     if (tabs)
         tabs->setCurrentIndex(4);
 }
 
-void EditorWidget::showSceneNotesTab()
+void WorkflowWidget::showSceneNotesTab()
 {
     if (tabs)
         tabs->setCurrentIndex(5);
 }
 
-void EditorWidget::showSourceNotesTab()
+void WorkflowWidget::showSourceNotesTab()
 {
     if (tabs)
         tabs->setCurrentIndex(6);
 }
 
-void EditorWidget::onTabChanged(int index)
+void WorkflowWidget::onTabChanged(int index)
 {
     if (lastTabIndex != index)
         animateTabSwitch(lastTabIndex, index);
-
     lastTabIndex = index;
     emit tabChanged(index);
 }
 
-void EditorWidget::animateTabSwitch(int from, int to)
+void WorkflowWidget::animateTabSwitch(int from, int to)
 {
     QStackedWidget *stacked = tabs ? tabs->findChild<QStackedWidget *>() : nullptr;
     QWidget *oldPage = tabs ? tabs->widget(from) : nullptr;
@@ -121,7 +116,6 @@ void EditorWidget::animateTabSwitch(int from, int to)
         switchNewPage = nullptr;
     }
     stacked->clearMask();
-
     const int w = stacked->width();
     const int h = stacked->height();
 
@@ -156,9 +150,7 @@ void EditorWidget::animateTabSwitch(int from, int to)
         outEdge = QPoint(out, 0);
         inEdge  = QPoint(goingLeft ? -w : w, 0);
     }
-
     stacked->setMask(QRegion(stacked->rect()));
-
     newPage->move(inEdge);
     switchNewPage = newPage;
 
@@ -195,7 +187,6 @@ void EditorWidget::animateTabSwitch(int from, int to)
         tabSwitchAnims.clear();
     });
     tabSwitchAnims << animNew;
-
     animOld->start();
     animNew->start();
 }

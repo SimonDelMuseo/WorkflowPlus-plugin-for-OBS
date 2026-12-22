@@ -1,7 +1,7 @@
-#include "editor-dock.hpp"
-#include "editor-widget.hpp"
-#include "editor-model.hpp"
-#include "editor-ui-helpers.hpp"
+#include "workflow-dock.hpp"
+#include "workflow-widget.hpp"
+#include "workflow-model.hpp"
+#include "workflow-ui-helpers.hpp"
 #include "src/widgets/sign.hpp"
 #include <QPainter>
 #include "src/filters-files/filters-copy-paste.hpp"
@@ -28,12 +28,12 @@
 #include <QCheckBox>
 #include <QPropertyAnimation>
 
-
 extern "C" {
 #include <obs.h>
 #include <obs-hotkey.h>
 #include <obs-frontend-api.h>
 }
+
 #include <obs-module.h>
 #include <util/config-file.h>
 
@@ -66,7 +66,7 @@ protected:
     void paintEvent(QPaintEvent *) override
     {
         QPainter p(this);
-        p.setPen(QPen(editorui::GetPanelLineColor(), 1));
+        p.setPen(QPen(workflowui::GetPanelLineColor(), 1));
         const int y = bottom ? height() - 1 : 0;
         p.drawLine(0, y, width(), y);
     }
@@ -91,29 +91,25 @@ private:
 };
 }
 
-EditorDock::EditorDock(EditorModel *model, QWidget *parent)
+WorkflowDock::WorkflowDock(WorkflowModel *model, QWidget *parent)
     : QFrame(parent)
     , model(model)
 {
     setFrameShape(QFrame::NoFrame);
-
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
     topBar = new LineBar(true, this);
-    topBar->setObjectName("editorTopBar");
+    topBar->setObjectName("workflowTopBar");
     topBar->setFixedHeight(90);
-
     auto *topLayout = new QHBoxLayout(topBar);
     topLayout->setContentsMargins(2, 2, 2, 2);
     topLayout->setSpacing(2);
 
     header = new Header(model, topBar);
     topLayout->addWidget(header);
-
     header->updatePanelButtonStyles(0);
-
     layout->addWidget(topBar);
 
     auto *mediaBarLine = new LineBar(true, this);
@@ -124,7 +120,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
     auto *mediaLayout = new QHBoxLayout(mediaBar);
     mediaLayout->setContentsMargins(2, 2, 2, 4);
     mediaLayout->setSpacing(2);
-
     auto *mediaSizer = new QWidget(mediaBar);
     mediaSizer->setFixedSize(8, 30);
     mediaLayout->addWidget(mediaSizer);
@@ -134,10 +129,8 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
     auto *mediaBoxLayout = new QHBoxLayout(mediaBox);
     mediaBoxLayout->setContentsMargins(0, 0, 0, 0);
     mediaBoxLayout->setSpacing(0);
-
     mediaControl = new ControlMedia(mediaBox);
     mediaBoxLayout->addWidget(mediaControl);
-
     mediaBarLine->setBottomAnchor(mediaBox, 2, 4);
 
     mediaBar->setMaximumHeight(0);
@@ -151,7 +144,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
             mediaControl->SetSource(nullptr);
         }
     });
-
     layout->addWidget(mediaBar);
 
     auto *filtersBarLine = new LineBar(true, this);
@@ -162,7 +154,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
     auto *filtersLayout = new QHBoxLayout(filtersBar);
     filtersLayout->setContentsMargins(2, 2, 2, 4);
     filtersLayout->setSpacing(2);
-
     auto *filtersSizer = new QWidget(filtersBar);
     filtersSizer->setFixedSize(8, 30);
     filtersLayout->addWidget(filtersSizer);
@@ -176,7 +167,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
     filtersHeader = new FiltersHeader(filtersBox);
     filtersHeader->setObjectName("filtersSubHeader");
     boxLayout->addWidget(filtersHeader);
-
     filtersBarLine->setBottomAnchor(filtersBox, 2, 4);
 
     filtersBar->setMaximumHeight(0);
@@ -188,56 +178,47 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         if (!filtersBarShown)
             filtersBar->hide();
     });
-
     layout->addWidget(filtersBar);
 
-    editorWidget = new EditorWidget(model, this);
-    layout->addWidget(editorWidget);
-
+    workflowWidget = new WorkflowWidget(model, this);
+    layout->addWidget(workflowWidget);
     auto *signBar = new Sign(model, this);
     layout->addWidget(signBar);
 
-    const auto rendererList = editorWidget->findChildren<FiltersRenderer *>();
+    const auto rendererList = workflowWidget->findChildren<FiltersRenderer *>();
     for (FiltersRenderer *r : rendererList) {
         connect(r, &FiltersRenderer::popoutCreated,
-                this, &EditorDock::registerPopout);
-
+                this, &WorkflowDock::registerPopout);
         connect(r, &FiltersRenderer::selectionStateChanged,
-                this, &EditorDock::refreshFiltersHeaderStates);
+                this, &WorkflowDock::refreshFiltersHeaderStates);
     }
 
-    if (auto *tabWidget = editorWidget->findChild<QTabWidget *>())
+    if (auto *tabWidget = workflowWidget->findChild<QTabWidget *>())
         connect(tabWidget, &QTabWidget::currentChanged,
-                this, &EditorDock::refreshFiltersHeaderStates);
-
+                this, &WorkflowDock::refreshFiltersHeaderStates);
     connect(header->getSceneFiltersPanelButton(), &QPushButton::clicked,
-            editorWidget, &EditorWidget::showSceneFiltersTab);
+            workflowWidget, &WorkflowWidget::showSceneFiltersTab);
 
     connect(header->getSceneNotesPanelButton(), &QPushButton::clicked,
-            editorWidget, &EditorWidget::showSceneNotesTab);
+            workflowWidget, &WorkflowWidget::showSceneNotesTab);
     connect(header->getSourceNotesPanelButton(), &QPushButton::clicked,
-            editorWidget, &EditorWidget::showSourceNotesTab);
+            workflowWidget, &WorkflowWidget::showSourceNotesTab);
 
     connect(header->getSourcePanelButton(), &QPushButton::clicked,
-            editorWidget, &EditorWidget::showSourceTab);
-
+            workflowWidget, &WorkflowWidget::showSourceTab);
     connect(header->getPropertiesPanelButton(), &QPushButton::clicked,
-            editorWidget, &EditorWidget::showPropertiesTab);
+            workflowWidget, &WorkflowWidget::showPropertiesTab);
 
     connect(header->getTransformPanelButton(), &QPushButton::clicked,
-            editorWidget, &EditorWidget::showTransformTab);
-
+            workflowWidget, &WorkflowWidget::showTransformTab);
     connect(header->getFilterPanelButton(), &QPushButton::clicked,
-            editorWidget, &EditorWidget::showFiltersTab);
-
+            workflowWidget, &WorkflowWidget::showFiltersTab);
     registerHotkeys();
 
-    connect(editorWidget, &EditorWidget::tabChanged,
+    connect(workflowWidget, &WorkflowWidget::tabChanged,
             header, &Header::updatePanelButtonStyles);
-
-    connect(editorWidget, &EditorWidget::tabChanged,
-            this, &EditorDock::onTabChanged);
-
+    connect(workflowWidget, &WorkflowWidget::tabChanged,
+            this, &WorkflowDock::onTabChanged);
 
     connect(filtersHeader, &FiltersHeader::expandCollapseAllRequested,
             this, [this](bool collapsed) {
@@ -251,11 +232,9 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
             renderer->setAllVisible(visible);
     });
 
-
     connect(filtersHeader, &FiltersHeader::categoryChanged,
             this, [this](FiltersHeader::FilterCategory cat) {
-
-        auto *tabs = editorWidget->findChild<QTabWidget*>();
+        auto *tabs = workflowWidget->findChild<QTabWidget*>();
         if (!tabs)
             return;
 
@@ -263,7 +242,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         QWidget *tabWidget = tabs->widget(idx);
         if (!tabWidget)
             return;
-
         FiltersRenderer *renderer = tabWidget->findChild<FiltersRenderer*>();
         if (!renderer)
             return;
@@ -277,8 +255,7 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
 
     connect(filtersHeader, &FiltersHeader::addFilterRequested,
         this, [this]() {
-
-        auto *tabs = editorWidget->findChild<QTabWidget*>();
+        auto *tabs = workflowWidget->findChild<QTabWidget*>();
         if (!tabs)
             return;
 
@@ -286,7 +263,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         QWidget *tabWidget = tabs->widget(idx);
         if (!tabWidget)
             return;
-
         FiltersRenderer *renderer = nullptr;
 
         if (idx == 2) {
@@ -294,21 +270,18 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         } else if (idx == 3) {
             renderer = tabWidget->findChild<FiltersRenderer*>();
         }
-
         if (!renderer)
             return;
 
         FiltersModel *fm = renderer->getModel();
         if (!fm)
             return;
-
         auto types = fm->getAvailableFilterTypes();
         if (types.empty())
             return;
 
         std::vector<QString> effectTypes;
         std::vector<QString> audioTypes;
-
         for (const auto &t : types) {
             QString id = t.toLower();
 
@@ -330,7 +303,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
             else
                 effectTypes.push_back(t);
         }
-
         auto removeDuplicates = [](std::vector<QString> &list) {
             std::vector<QString> unique;
             QSet<QString> seen;
@@ -348,7 +320,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
 
             list = unique;
         };
-
         removeDuplicates(effectTypes);
         removeDuplicates(audioTypes);
 
@@ -362,10 +333,8 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
                     return da.localeAwareCompare(db) < 0;
                 });
         };
-
         sortByDisplayName(effectTypes);
         sortByDisplayName(audioTypes);
-
         FiltersHeader::FilterCategory cat = filtersHeader->activeCategory();
 
         const std::vector<QString> &filtered =
@@ -375,13 +344,11 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
 
         if (filtered.empty())
             return;
-
         QPushButton *btn = filtersHeader->findChild<QPushButton*>("btnAdd");
         if (!btn)
             return;
 
         QMenu menu(btn);
-
         for (const auto &t : filtered) {
             const char *visible = obs_source_get_display_name(t.toStdString().c_str());
             QAction *a = menu.addAction(QString::fromUtf8(visible));
@@ -394,14 +361,12 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
                 fm->addFilter(t.toStdString());
             });
         }
-
         menu.exec(btn->mapToGlobal(QPoint(btn->width() / 2, btn->height())));
     });
 
     connect(filtersHeader, &FiltersHeader::removeFilterRequested,
             this, [this]() {
-
-        auto *tabs = editorWidget->findChild<QTabWidget*>();
+        auto *tabs = workflowWidget->findChild<QTabWidget*>();
         if (!tabs)
             return;
 
@@ -409,7 +374,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         QWidget *tabWidget = tabs->widget(idx);
         if (!tabWidget)
             return;
-
         FiltersRenderer *renderer = nullptr;
 
         if (idx == 2) {
@@ -417,7 +381,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         } else if (idx == 3) {
             renderer = tabWidget->findChild<FiltersRenderer*>();
         }
-
         if (renderer)
             renderer->removeSelectedFilters();
     });
@@ -427,17 +390,14 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         FiltersRenderer *renderer = currentRenderer();
         if (!renderer)
             return;
-
         renderer->copyFromHeader();
-
-        auto *tabs = editorWidget->findChild<QTabWidget *>();
+        auto *tabs = workflowWidget->findChild<QTabWidget *>();
         const int idx = tabs ? tabs->currentIndex() : -1;
 
         if (idx == 2)
-            editorui::TriggerNativeAction("actionCopyFilters");
+            workflowui::TriggerNativeAction("actionCopyFilters");
         else if (idx == 3)
-            editorui::InvokeNativeMethod("SceneCopyFilters");
-
+            workflowui::InvokeNativeMethod("SceneCopyFilters");
         refreshFiltersHeaderStates();
     });
 
@@ -448,26 +408,24 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
             return;
 
         if (!hasCopiedFilters()) {
-            QAction *nativePaste = editorui::FindNativeAction("actionPasteFilters");
+            QAction *nativePaste = workflowui::FindNativeAction("actionPasteFilters");
             if (nativePaste && nativePaste->isEnabled()) {
-                auto *tabs = editorWidget->findChild<QTabWidget *>();
+                auto *tabs = workflowWidget->findChild<QTabWidget *>();
                 const int idx = tabs ? tabs->currentIndex() : -1;
-
                 const bool handled = (idx == 3)
-                    ? editorui::InvokeNativeMethod("ScenePasteFilters")
-                    : editorui::TriggerNativeAction("actionPasteFilters");
+                    ? workflowui::InvokeNativeMethod("ScenePasteFilters")
+                    : workflowui::TriggerNativeAction("actionPasteFilters");
 
                 if (handled)
                     return;
             }
         }
-
         renderer->pasteFromHeader();
     });
 
     connect(filtersHeader, &FiltersHeader::selectAllRequested,
             this, [this](bool selected) {
-        auto *tabs = editorWidget->findChild<QTabWidget*>();
+        auto *tabs = workflowWidget->findChild<QTabWidget*>();
         if (!tabs)
             return;
 
@@ -475,7 +433,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         QWidget *tabWidget = tabs->widget(idx);
         if (!tabWidget)
             return;
-
         FiltersRenderer *renderer = nullptr;
 
         if (idx == 2) {
@@ -483,7 +440,6 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         } else if (idx == 3) {
             renderer = tabWidget->findChild<FiltersRenderer*>();
         }
-
         if (renderer)
             renderer->setAllSelected(selected);
     });
@@ -493,58 +449,50 @@ EditorDock::EditorDock(EditorModel *model, QWidget *parent)
         if (FiltersRenderer *renderer = currentRenderer())
             renderer->popoutAll();
     });
-
     bottomBar = new LineBar(false, this);
-    bottomBar->setObjectName("editorBottomBar");
+    bottomBar->setObjectName("workflowBottomBar");
     bottomBar->setFixedHeight(23);
 
     auto *bottomLayout = new QHBoxLayout(bottomBar);
     bottomLayout->setContentsMargins(0, 0, 0, 0);
     bottomLayout->setSpacing(0);
-
     information = new Information(bottomBar);
     bottomLayout->addWidget(information);
 
     layout->addWidget(bottomBar);
-
     if (model) {
-        connect(model, &EditorModel::modelUpdated,
-                this, &EditorDock::refreshUI);
+        connect(model, &WorkflowModel::modelUpdated,
+                this, &WorkflowDock::refreshUI);
 
-        connect(model, &EditorModel::transformChanged,
-                this, &EditorDock::refreshUI);
+        connect(model, &WorkflowModel::transformChanged,
+                this, &WorkflowDock::refreshUI);
+        connect(model, &WorkflowModel::modelUpdated,
+                this, &WorkflowDock::applyDefaultCategoryForSource);
 
-        connect(model, &EditorModel::modelUpdated,
-                this, &EditorDock::applyDefaultCategoryForSource);
-
-        connect(model, &EditorModel::modelUpdated,
-                this, &EditorDock::refreshFiltersHeaderStates);
-
-        connect(model, &EditorModel::modelUpdated,
-                this, &EditorDock::refreshMediaBar);
+        connect(model, &WorkflowModel::modelUpdated,
+                this, &WorkflowDock::refreshFiltersHeaderStates);
+        connect(model, &WorkflowModel::modelUpdated,
+                this, &WorkflowDock::refreshMediaBar);
     }
 
     auto *footerTimer = new QTimer(this);
     footerTimer->setInterval(500);
     connect(footerTimer, &QTimer::timeout,
-            this, &EditorDock::refreshUI);
+            this, &WorkflowDock::refreshUI);
     footerTimer->start();
 
     refreshUI();
-
     refreshFiltersHeaderStates();
-
     refreshMediaBar();
 }
 
-void EditorDock::applyDefaultCategoryForSource()
+void WorkflowDock::applyDefaultCategoryForSource()
 {
     if (!model || !filtersHeader)
         return;
 
-    QTabWidget *tabs = editorWidget->findChild<QTabWidget *>();
+    QTabWidget *tabs = workflowWidget->findChild<QTabWidget *>();
     const int current = tabs ? tabs->currentIndex() : -1;
-
     if (current == 3)
         return;
 
@@ -555,7 +503,6 @@ void EditorDock::applyDefaultCategoryForSource()
     const bool hasVideo = src && (flags & OBS_SOURCE_VIDEO);
 
     filtersHeader->updateAudioButtonState(hasAudio);
-
     if (src == lastCategorySource)
         return;
     lastCategorySource = src;
@@ -570,15 +517,14 @@ void EditorDock::applyDefaultCategoryForSource()
     }
 }
 
-void EditorDock::refreshFiltersHeaderStates()
+void WorkflowDock::refreshFiltersHeaderStates()
 {
     if (!model || !filtersHeader)
         return;
 
-    auto *tabs = editorWidget->findChild<QTabWidget *>();
+    auto *tabs = workflowWidget->findChild<QTabWidget *>();
     const int idx = tabs ? tabs->currentIndex() : -1;
     const bool sceneTab = (idx == 3);
-
     const bool hasSource = model->selectedSource() != nullptr;
 
     bool anyChecked = false;
@@ -593,11 +539,10 @@ void EditorDock::refreshFiltersHeaderStates()
         }
     }
 
-    QAction *nativePaste = editorui::FindNativeAction("actionPasteFilters");
+    QAction *nativePaste = workflowui::FindNativeAction("actionPasteFilters");
     const bool canPaste =
         (sceneTab || hasSource) &&
         (hasCopiedFilters() || (nativePaste && nativePaste->isEnabled()));
-
     const bool canAdd = sceneTab || hasSource;
 
     bool effectsOn = false;
@@ -611,19 +556,17 @@ void EditorDock::refreshFiltersHeaderStates()
         effectsOn = (flags & OBS_SOURCE_VIDEO) != 0;
         audioOn = (flags & OBS_SOURCE_AUDIO) != 0;
     }
-
     filtersHeader->setStatesEnabled(canAdd, anyChecked, anyChecked,
                                     canPaste, effectsOn, audioOn);
 }
 
-void EditorDock::setFiltersBarVisible(bool show)
+void WorkflowDock::setFiltersBarVisible(bool show)
 {
     if (!filtersBar || !filtersBarAnim || show == filtersBarShown)
         return;
 
     filtersBarShown = show;
     filtersBarAnim->stop();
-
     filtersBarAnim->setStartValue(filtersBar->maximumHeight());
     filtersBarAnim->setEndValue(
         show ? filtersBar->sizeHint().height() : 0);
@@ -633,14 +576,13 @@ void EditorDock::setFiltersBarVisible(bool show)
     filtersBarAnim->start();
 }
 
-void EditorDock::setMediaBarVisible(bool show)
+void WorkflowDock::setMediaBarVisible(bool show)
 {
     if (!mediaBar || !mediaBarAnim || show == mediaBarShown)
         return;
 
     mediaBarShown = show;
     mediaBarAnim->stop();
-
     mediaBarAnim->setStartValue(mediaBar->maximumHeight());
     mediaBarAnim->setEndValue(
         show ? mediaBar->sizeHint().height() : 0);
@@ -650,11 +592,10 @@ void EditorDock::setMediaBarVisible(bool show)
     mediaBarAnim->start();
 }
 
-void EditorDock::refreshMediaBar()
+void WorkflowDock::refreshMediaBar()
 {
     if (!model || !mediaControl)
         return;
-
     obs_source_t *src = model->selectedSource();
     const bool show = ControlMedia::IsControllableMedia(src);
 
@@ -666,12 +607,11 @@ void EditorDock::refreshMediaBar()
     }
 }
 
-void EditorDock::onTabChanged(int index)
+void WorkflowDock::onTabChanged(int index)
 {
     bool show = (index == 2 || index == 3);
 
     setFiltersBarVisible(show);
-
     if (index == 3 && filtersHeader) {
         filtersHeader->disableAudioCategory();
     }
@@ -680,27 +620,24 @@ void EditorDock::onTabChanged(int index)
         lastCategorySource = nullptr;
         applyDefaultCategoryForSource();
     }
-
     refreshFiltersHeaderStates();
 }
 
-FiltersRenderer *EditorDock::currentRenderer() const
+FiltersRenderer *WorkflowDock::currentRenderer() const
 {
-    if (!editorWidget)
+    if (!workflowWidget)
         return nullptr;
-
-    auto *tabs = editorWidget->findChild<QTabWidget *>();
+    auto *tabs = workflowWidget->findChild<QTabWidget *>();
     if (!tabs)
         return nullptr;
 
     QWidget *page = tabs->currentWidget();
     if (!page)
         return nullptr;
-
     return page->findChild<FiltersRenderer *>();
 }
 
-void EditorDock::refreshUI()
+void WorkflowDock::refreshUI()
 {
     if (!model || !information)
         return;
@@ -714,12 +651,12 @@ void EditorDock::refreshUI()
     );
 }
 
-void EditorDock::registerPopout(QWidget *w)
+void WorkflowDock::registerPopout(QWidget *w)
 {
     openPopouts.append(w);
 }
 
-void EditorDock::registerHotkeys()
+void WorkflowDock::registerHotkeys()
 {
     static const char *const ids[8] = {
         "panel.source", "panel.properties",
@@ -737,9 +674,8 @@ void EditorDock::registerHotkeys()
     auto cb = [](void *data, obs_hotkey_id id, obs_hotkey_t *, bool pressed) {
         if (!pressed)
             return;
-        static_cast<EditorDock *>(data)->hotkeyDispatch(id);
+        static_cast<WorkflowDock *>(data)->hotkeyDispatch(id);
     };
-
     for (int i = 0; i < 8; ++i)
         hotkeyIds[i] = obs_hotkey_register_frontend(
             ids[i], obs_module_text(descKeys[i]), cb, this);
@@ -767,7 +703,7 @@ void EditorDock::registerHotkeys()
     }, Qt::QueuedConnection);
 }
 
-void EditorDock::unregisterHotkeys()
+void WorkflowDock::unregisterHotkeys()
 {
     for (size_t &id : hotkeyIds) {
         if (id) {
@@ -777,10 +713,10 @@ void EditorDock::unregisterHotkeys()
     }
 }
 
-void EditorDock::hotkeyDispatch(size_t id)
+void WorkflowDock::hotkeyDispatch(size_t id)
 {
     QMetaObject::invokeMethod(this, [this, id]() {
-        if (!header || !editorWidget || !isVisible())
+        if (!header || !workflowWidget || !isVisible())
             return;
 
         QPushButton *btn = nullptr;
@@ -798,7 +734,7 @@ void EditorDock::hotkeyDispatch(size_t id)
     }, Qt::QueuedConnection);
 }
 
-EditorDock::~EditorDock()
+WorkflowDock::~WorkflowDock()
 {
     unregisterHotkeys();
 
@@ -807,5 +743,3 @@ EditorDock::~EditorDock()
             w->close();
     }
 }
-
-

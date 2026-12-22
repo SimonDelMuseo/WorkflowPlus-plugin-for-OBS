@@ -12,7 +12,6 @@ public:
 	{
 		setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 	}
-
 protected:
 	virtual void resizeEvent(QResizeEvent *event) override;
 };

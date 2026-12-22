@@ -8,16 +8,14 @@
 #include <obs.h>
 #include <functional>
 
-class EditorModel : public QObject {
+class WorkflowModel : public QObject {
     Q_OBJECT
 
 public:
-    explicit EditorModel(QObject *parent = nullptr);
-    ~EditorModel();
-
+    explicit WorkflowModel(QObject *parent = nullptr);
+    ~WorkflowModel();
     void setSelectedItem(obs_sceneitem_t *item);
     void setCurrentScene(obs_scene_t *scene);
-
     void syncSelection(obs_sceneitem_t *item);
 
     void refreshItemCaches();
@@ -33,18 +31,14 @@ public:
     void connectSourceSignals();
     void disconnectSourceSignals();
     obs_source_t *connectedSource = nullptr;
-
     void invalidate();
-
-    static EditorModel *instanceForUndo() { return s_instance; }
+    static WorkflowModel *instanceForUndo() { return s_instance; }
     void applyTransformStateJson(const char *json);
 
     void openNativeProperties();
     void openNativeSourceFilters();
     void openNativeTransform();
-
     obs_sceneitem_t *currentSceneItem() const { return currentItem; }
-
     obs_sceneitem_t *selectedItem() const { return currentItem; }
     obs_source_t    *selectedSource() const { return currentSource; }
 
@@ -55,14 +49,12 @@ public:
 
     QColor currentItemColor() const;
     int currentItemPreset() const;
-
     void applyColorPresetToSelection(int uiPreset);
     void applyCustomColorToSelection(const QColor &color);
 
     QString sourceSize() const;
     QString scaledSize() const;
     QString usedInScenes() const;
-
     obs_scene_t  *currentScene() const { return scene; }
     obs_source_t *currentSceneSource() const { return sceneSource; }
     QString       currentSceneName() const { return sceneNameCache; }
@@ -71,19 +63,16 @@ public:
     QString sourceNameCacheValue() const { return sourceNameCache; }
     obs_source_t *sceneSourcePtr() const { return sceneSource; }
     obs_source_t *currentSourcePtr() const { return currentSource; }
-
     obs_data_t *clipboardTransition = nullptr;
 
     void rotate90CW();
     void rotate90CCW();
     void rotate180();
-
     void flipHorizontal();
     void flipVertical();
 
     void fitToScreen();
     void stretchToScreen();
-
     void centerToScreen();
     void centerVertical();
     void centerHorizontal();
@@ -91,7 +80,6 @@ public:
     void copyTransform();
     void pasteTransform();
     void resetTransform();
-
     void editTransform(const char *nameKey,
                        const std::function<void(obs_sceneitem_t *)> &action);
 
@@ -112,7 +100,6 @@ signals:
     void sceneItemsChanged();
     void transformChanged();
     void filtersChangedExternally();
-
 private:
     obs_sceneitem_t *currentItem  = nullptr;
     obs_source_t    *currentSource = nullptr;
@@ -121,7 +108,6 @@ private:
     QString sourceTypeCache;
     bool visibleCache = false;
     bool lockedCache  = false;
-
     obs_scene_t  *scene       = nullptr;
     obs_source_t *sceneSource = nullptr;
     QString       sceneNameCache;
@@ -129,15 +115,12 @@ private:
     mutable bool          usedInValid = false;
     mutable obs_source_t *usedInSource = nullptr;
     mutable int           usedInCount  = 0;
-
-    static EditorModel *s_instance;
-
+    static WorkflowModel *s_instance;
     void updateItemData();
     void updateSceneData();
 
     QList<obs_sceneitem_t *> selectedItemsRecursive() const;
     void refreshObsSourcesTree();
-
     void releaseItemRefs();
     void releaseSceneRefs();
 

@@ -10,9 +10,6 @@ class QListWidget;
 class QStackedWidget;
 class QTextEdit;
 
-
-
-
 class SpecialCharsDialog : public QDialog
 {
 public:

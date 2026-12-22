@@ -203,7 +203,6 @@ bool ControlMedia::IsControllableMedia(obs_source_t *source)
 {
     if (!source)
         return false;
-
     const uint32_t flags = obs_source_get_output_flags(source);
     if (!(flags & OBS_SOURCE_CONTROLLABLE_MEDIA))
         return false;
@@ -229,7 +228,6 @@ void ControlMedia::SetSource(obs_source_t *newSource)
         obs_source_release(source);
         source = nullptr;
     }
-
     seek = lastSeek = -1;
     prevPaused = false;
 
@@ -237,7 +235,6 @@ void ControlMedia::SetSource(obs_source_t *newSource)
         source = obs_source_get_ref(newSource);
         ConnectSignals();
     }
-
     RefreshControls();
 }
 
@@ -245,7 +242,6 @@ void ControlMedia::ConnectSignals()
 {
     if (!source)
         return;
-
     signalHandler = obs_source_get_signal_handler(source);
     if (!signalHandler)
         return;
@@ -299,7 +295,6 @@ void ControlMedia::SetPlayingState()
     playPauseButton->setToolTip(obs_module_text("MediaPause"));
 
     prevPaused = false;
-
     UpdateSlideCounter();
     StartMediaTimer();
 }
@@ -308,7 +303,6 @@ void ControlMedia::SetPausedState()
 {
     SetButtonClass(playPauseButton, "icon-media-play");
     playPauseButton->setToolTip(obs_module_text("MediaPlay"));
-
     StopMediaTimer();
 }
 
@@ -316,16 +310,13 @@ void ControlMedia::SetRestartState()
 {
     SetButtonClass(playPauseButton, "icon-media-restart");
     playPauseButton->setToolTip(obs_module_text("MediaRestart"));
-
     slider->setValue(0);
 
     if (!isSlideshow)
         counterLabel->setText(QStringLiteral("--:--:--"));
     else
         counterLabel->setText(QStringLiteral("-"));
-
     slider->setEnabled(false);
-
     StopMediaTimer();
 }
 
@@ -333,13 +324,11 @@ void ControlMedia::UpdateSlideCounter()
 {
     if (!isSlideshow || !source)
         return;
-
     proc_handler_t *ph = obs_source_get_proc_handler(source);
     calldata_t cd = {};
 
     proc_handler_call(ph, "current_index", &cd);
     const int slide = (int)calldata_int(&cd, "current_index");
-
     proc_handler_call(ph, "total_files", &cd);
     const int total = (int)calldata_int(&cd, "total_files");
     calldata_free(&cd);
@@ -371,7 +360,6 @@ void ControlMedia::RefreshControls()
     isSlideshow = id && strcmp(id, "slideshow") == 0;
     slider->setVisible(!isSlideshow);
     slackSpace->setVisible(isSlideshow);
-
     counterLabel->setToolTip(isSlideshow
         ? QString()
         : obs_module_text(countDown ? "MediaRemaining" : "MediaElapsed"));
@@ -417,14 +405,12 @@ void ControlMedia::SetSliderPosition()
 {
     if (!source)
         return;
-
     const float time = (float)obs_source_media_get_time(source);
     const float duration = (float)obs_source_media_get_duration(source);
 
     const float pos = duration
         ? (time / duration) * (float)slider->maximum()
         : 0.0f;
-
     slider->setValue((int)pos);
     UpdateLabels((int)pos);
 }
@@ -433,7 +419,6 @@ void ControlMedia::UpdateLabels(int val)
 {
     if (!source)
         return;
-
     const float percent = (float)val / (float)slider->maximum();
     const float duration = (float)obs_source_media_get_duration(source);
     const float time = percent * duration;
@@ -463,7 +448,6 @@ QString ControlMedia::FormatSeconds(int totalSeconds)
     const int totalMinutes = totalSeconds / 60;
     const int minutes = totalMinutes % 60;
     const int hours = totalMinutes / 60;
-
     return QString::asprintf("%02d:%02d:%02d", hours, minutes, seconds);
 }
 

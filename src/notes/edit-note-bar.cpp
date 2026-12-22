@@ -54,7 +54,6 @@
 
 namespace
 {
-
 QString T(const char *key)
 {
     return QString::fromUtf8(obs_module_text(key));
@@ -197,7 +196,6 @@ QIcon tcSwatchIcon(const QColor &fill, const QColor &border)
     return icon;
 }
 
-
 void syncFontBtn(QPushButton *btn, NoteEditActions *acts,
                  const QFont &baseFont)
 {
@@ -248,7 +246,6 @@ protected:
     {
         const int pad = 3;
         const int arrowW = 10;
-
         QStyleOptionButton opt;
         initStyleOption(&opt);
 
@@ -390,10 +387,8 @@ private:
 
         return y + m.bottom() - rect.y();
     }
-
     QList<QLayoutItem *> m_items;
 };
-
 }
 
 void FontMenu::initStyleOption(QStyleOptionMenuItem *option,
@@ -413,7 +408,6 @@ FontSizeGroup::FontSizeGroup(NoteEditActions *acts, QWidget *parent)
     auto *lay = new QHBoxLayout(this);
     lay->setContentsMargins(0, 0, 0, 0);
     lay->setSpacing(0);
-
     const NoteActions &a = acts->actions();
 
     m_minus = new QPushButton(this);
@@ -443,7 +437,6 @@ FontSizeGroup::FontSizeGroup(NoteEditActions *acts, QWidget *parent)
         " border-left-width: 0px;"
         " border-top-left-radius: 0px;"
         " border-bottom-left-radius: 0px; }"));
-
     const QColor tint = palette().color(QPalette::Text);
     m_minus->setIcon(fluentIcon("subtract-16-regular", tint));
     m_plus->setIcon(fluentIcon("add-16-regular", tint));
@@ -460,7 +453,6 @@ FontSizeGroup::FontSizeGroup(NoteEditActions *acts, QWidget *parent)
     m_minus->setToolTip(tip);
     m_edit->setToolTip(tip);
     m_plus->setToolTip(tip);
-
     lay->addWidget(m_minus);
     lay->addWidget(m_edit);
     lay->addWidget(m_plus);
@@ -506,7 +498,6 @@ FontSizeGroup::FontSizeGroup(NoteEditActions *acts, QWidget *parent)
         connect(ed, &QTextEdit::textChanged, this,
                 [this]() { syncFromEditor(); });
     }
-
     syncFromEditor();
 }
 
@@ -739,7 +730,6 @@ void NoteEditActions::build()
             [applyCase]() { applyCase(1); });
     connect(m_a.caseSwap, &QAction::triggered, this,
             [applyCase]() { applyCase(2); });
-
     m_a.textColor = new QAction(T("NotesTextColor"), this);
 
     m_a.highlightNone = new QAction(T("NotesHighlightNone"), this);
@@ -1148,7 +1138,6 @@ void NoteEditActions::refresh()
 {
     if (!m_editor)
         return;
-
     const bool ro = m_editor->isReadOnly();
     const bool sel = m_editor->textCursor().hasSelection();
 
@@ -1161,7 +1150,6 @@ void NoteEditActions::refresh()
     m_a.paste->setEnabled(!ro && mime &&
                           (mime->hasText() || mime->hasHtml()));
     m_a.pastePlain->setEnabled(!ro && mime && mime->hasText());
-
     m_a.selectAll->setEnabled(!m_editor->document()->isEmpty());
 
     for (QAction *fa : std::as_const(m_a.fonts))
@@ -1247,7 +1235,6 @@ void NoteEditActions::showTextColorMenu(const QPoint &pos)
 {
     if (!m_editor || m_editor->isReadOnly())
         return;
-
     auto *m = new QMenu(m_editor);
     m->setObjectName(QStringLiteral("notesTextColorMenu"));
 
@@ -1303,15 +1290,12 @@ EditNoteBar::EditNoteBar(NoteEditActions *acts, QWidget *parent)
     , m_acts(acts)
 {
     setObjectName(QStringLiteral("notesEditBar"));
-
     m_acts->setThemeTint(palette().color(QPalette::Text));
-
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 
     auto *lay = new BarFlowLayout(this);
     lay->setContentsMargins(14, 1, 14, 7);
     lay->setSpacing(3);
-
     const NoteActions &a = acts->actions();
 
     QHBoxLayout *g = nullptr;
@@ -1479,7 +1463,6 @@ EditNoteBar::EditNoteBar(NoteEditActions *acts, QWidget *parent)
                             fluentIcon("text-align-left-16-regular",
                                        palette().color(QPalette::Text)),
                             alignMenu);
-
     addBtn(g, a.indentIncrease, 18);
     addBtn(g, a.indentDecrease, 18);
 
@@ -1545,7 +1528,6 @@ EditNoteBar::EditNoteBar(NoteEditActions *acts, QWidget *parent)
         }
         lay->invalidate();
     }
-
 }
 
 void EditNoteBar::updateFontButton()
@@ -1606,7 +1588,6 @@ NotesMenuStrip::NotesMenuStrip(NoteEditActions *acts, QWidget *parent)
     , m_acts(acts)
 {
     const NoteActions &a = acts->actions();
-
     setObjectName(QStringLiteral("notesMenuStrip"));
     setStyleSheet(QStringLiteral("#notesMenuStrip { padding-right: 0px; }"));
 
@@ -1622,7 +1603,6 @@ NotesMenuStrip::NotesMenuStrip(NoteEditActions *acts, QWidget *parent)
              width() - cr.x() - cr.width());
     },
                               Qt::QueuedConnection);
-
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(6, 4, 6, 6);
     root->setSpacing(4);
@@ -1667,7 +1647,6 @@ NotesMenuStrip::NotesMenuStrip(NoteEditActions *acts, QWidget *parent)
     auto *row1 = new QHBoxLayout;
     row1->setSpacing(0);
     root->addLayout(row1);
-
     row1->addStretch(1);
 
     m_fontBtn = new FontBtn(this);
@@ -1696,7 +1675,6 @@ NotesMenuStrip::NotesMenuStrip(NoteEditActions *acts, QWidget *parent)
     row1->addWidget(m_fontBtn);
     updateFontButton();
     m_fontBtn->setEnabled(a.moreFonts->isEnabled());
-
     row1->addWidget(new FontSizeGroup(acts, this));
 
     m_tcBtn = new QPushButton(this);
@@ -1816,7 +1794,6 @@ NotesMenuStrip::NotesMenuStrip(NoteEditActions *acts, QWidget *parent)
                           palette().color(QPalette::Text)),
                insertMenu);
     root->addLayout(row4);
-
 }
 
 void NotesMenuStrip::updateFontButton()

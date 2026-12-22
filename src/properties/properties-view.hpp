@@ -17,10 +17,8 @@ typedef obs_properties_t *(*PropertiesReloadCallback)(void *obj);
 typedef void (*PropertiesUpdateCallback)(void *obj, obs_data_t *old_settings, obs_data_t *new_settings);
 typedef void (*PropertiesVisualUpdateCb)(void *obj, obs_data_t *settings);
 
-
 class WidgetInfo : public QObject {
 	Q_OBJECT
-
 	friend class OBSPropertiesView;
 
 private:
@@ -44,7 +42,6 @@ private:
 	void GroupChanged(const char *setting);
 	void EditableListChanged();
 	void ButtonClicked();
-
 	void TogglePasswordText(bool checked);
 
 public:
@@ -62,9 +59,7 @@ public:
 			update_timer->deleteLater();
 		}
 	}
-
 public slots:
-
 	void ControlChanged();
 
 	void EditListAdd();
@@ -77,12 +72,9 @@ public slots:
 	void EditListDown();
 };
 
-
 class OBSPropertiesView : public VScrollArea {
 	Q_OBJECT
-
 	friend class WidgetInfo;
-
 	using properties_delete_t = decltype(&obs_properties_destroy);
 	using properties_t = std::unique_ptr<obs_properties_t, properties_delete_t>;
 
@@ -111,7 +103,6 @@ private:
 	obs_source_t *updateSignalSrc = nullptr;
 	static void UpdatePropertiesSignalCb(void *data, calldata_t *params);
 	void ConnectUpdatePropertiesSignal();
-
 	template<typename Sender, typename SenderParent, typename... Args>
 	QWidget *NewWidget(obs_property_t *prop, Sender *widget, void (SenderParent::*signal)(Args...));
 
@@ -128,16 +119,12 @@ private:
 	void AddColorAlpha(obs_property_t *prop, QFormLayout *layout, QLabel *&label);
 	void AddFont(obs_property_t *prop, QFormLayout *layout, QLabel *&label);
 	void AddFrameRate(obs_property_t *prop, bool &warning, QFormLayout *layout, QLabel *&label);
-
 	void AddGroup(obs_property_t *prop, QFormLayout *layout);
-
 	void AddProperty(obs_property_t *property, QFormLayout *layout);
-
 	void resizeEvent(QResizeEvent *event) override;
 
 	void GetScrollPos(int &h, int &v, int &hend, int &vend);
 	void SetScrollPos(int h, int v, int old_hend, int old_vend);
-
 private slots:
 	void RefreshProperties();
 
@@ -145,7 +132,6 @@ private:
 	void RefreshPropertiesNow();
 	void FlushPendingRefresh();
 	void EnsureRegistered();
-
 public slots:
 	void ReloadProperties();
 	void SignalChanged();
@@ -154,7 +140,6 @@ signals:
 	void PropertiesResized();
 	void Changed();
 	void PropertiesRefreshed();
-
 public:
 	~OBSPropertiesView() override;
 
@@ -177,7 +162,6 @@ public:
 	obj_constructor(encoder);
 	obj_constructor(service);
 #undef obj_constructor
-
 	inline obs_data_t *GetSettings() const { return settings; }
 
 	inline void UpdateSettings()
@@ -189,7 +173,6 @@ public:
 	}
 	inline bool DeferUpdate() const { return deferUpdate; }
 	inline void SetDeferrable(bool deferrable) { enableDefer = deferrable; }
-
 	inline OBSObject GetObject() const { return OBSGetStrongRef(weakObj); }
 
 	void setScrolling(bool enabled)
@@ -197,7 +180,6 @@ public:
 		disableScrolling = !enabled;
 		RefreshProperties();
 	}
-
 	void SetDisabled(bool disabled);
 
 #define Def_IsObject(type)                                \
@@ -211,7 +193,6 @@ public:
 	Def_IsObject(output)
 	Def_IsObject(encoder)
 	Def_IsObject(service)
-
 #undef Def_IsObject
 };
 

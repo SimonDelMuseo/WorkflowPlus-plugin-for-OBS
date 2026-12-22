@@ -28,10 +28,6 @@ protected:
                          const QAction *action) const override;
 };
 
-
-
-
-
 struct NoteActions {
     QAction *undo = nullptr;
     QAction *redo = nullptr;
@@ -74,7 +70,6 @@ class NoteEditActions : public QObject
 {
 public:
     explicit NoteEditActions(QTextEdit *editor, QObject *parent = nullptr);
-
     const NoteActions &actions() const { return m_a; }
     QTextEdit *editor() const { return m_editor; }
 
@@ -83,7 +78,6 @@ public:
     void showTextColorMenu(const QPoint &pos);
     void applyThemeIcons();
     void setThemeTint(const QColor &tint, bool repaint = true);
-
     void applyFontSize(int pt);
     int currentFontSize() const;
 
@@ -108,17 +102,12 @@ private:
     SpecialCharsDialog *m_specialDlg = nullptr;
 };
 
-
-
-
 class FontSizeGroup : public QWidget
 {
 public:
     explicit FontSizeGroup(NoteEditActions *acts,
                            QWidget *parent = nullptr);
-
     void syncFromEditor();
-
 protected:
     void changeEvent(QEvent *event) override;
 
@@ -133,7 +122,6 @@ class EditNoteBar : public QWidget
 {
 public:
     explicit EditNoteBar(NoteEditActions *acts, QWidget *parent = nullptr);
-
 protected:
     void changeEvent(QEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;

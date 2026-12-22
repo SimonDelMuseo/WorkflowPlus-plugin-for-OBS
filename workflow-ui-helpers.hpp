@@ -7,16 +7,12 @@
 #include <QString>
 #include <string>
 
-namespace editorui {
-
+namespace workflowui {
 std::string GetThemeTypeName();
 
 void SetButtonIcon(QAbstractButton *button, const char *path);
-
 std::string GetIconPath(const std::string &iconName);
-
 void RefreshButtonIcons();
-
 QIcon SourceIcon(const char *unversionedId);
 
 struct BoxBorder {
@@ -24,9 +20,7 @@ struct BoxBorder {
     QColor color{0x80, 0x80, 0x80};
     int radius = 4;
 };
-
 BoxBorder GetThemeBoxBorder();
-
 QColor GetPanelLineColor();
 
 struct MixerStateStyle {
@@ -36,11 +30,7 @@ struct MixerStateStyle {
 };
 MixerStateStyle GetThemeMixerStateStyle(const char *stateClass);
 
-
 QAction *FindNativeAction(const char *name);
-
 bool TriggerNativeAction(const char *name);
-
 bool InvokeNativeMethod(const char *method);
-
 }

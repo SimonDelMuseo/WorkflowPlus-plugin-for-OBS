@@ -16,9 +16,7 @@ class ControlMedia : public QWidget
 public:
     explicit ControlMedia(QWidget *parent = nullptr);
     ~ControlMedia() override;
-
     static bool IsControllableMedia(obs_source_t *source);
-
     void SetSource(obs_source_t *source);
 
 private slots:
@@ -26,7 +24,6 @@ private slots:
     void SetPausedState();
     void SetRestartState();
     void UpdateSlideCounter();
-
 private:
     bool eventFilter(QObject *obj, QEvent *event) override;
 
@@ -63,7 +60,6 @@ private:
 
     QTimer mediaTimer;
     QTimer seekTimer;
-
     obs_source_t     *source        = nullptr;
     signal_handler_t *signalHandler = nullptr;
 

@@ -24,13 +24,11 @@ class IconLabel : public QLabel {
 	Q_OBJECT
 	Q_PROPERTY(QIcon icon READ icon WRITE setIcon)
 	Q_PROPERTY(int iconSize READ iconSize WRITE setIconSize)
-
 public:
 	inline IconLabel(QWidget *parent = nullptr) : QLabel(parent), m_icon(), m_iconSize(16) {}
 
 	inline QIcon icon() const { return m_icon; }
 	void setIcon(const QIcon &icon);
-
 	inline int iconSize() const { return m_iconSize; }
 	void setIconSize(int newSize);
 
